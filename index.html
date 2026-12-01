@@ -1,25 +1,332 @@
+
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ProCalculation Studio</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{color-scheme:dark;--bg:#090e1b;--panel:#121d30;--line:#273753;--txt:#eef3ff;--muted:#9aabc5;--blue:#6c8cff;--green:#42d39b}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% -15%,#20345a,transparent 38%),var(--bg);color:var(--txt);font:15px/1.5 system-ui,Segoe UI,sans-serif}
-header{padding:25px max(5vw,20px);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:15px}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 70% -15%,#20345a,transparent 38%),var(--bg);color:var(--txt);font:15px/1.5 system-ui,Segoe UI,sans-serif}
+header{padding:20px max(5vw,20px);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
 .brand{font-weight:800;font-size:19px}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.16em}
-main{max-width:1250px;margin:auto;padding:35px 22px}.intro{display:flex;justify-content:space-between;gap:20px;align-items:end;margin-bottom:25px}.intro h1{font-size:32px;margin:5px 0}.muted{color:var(--muted)}.tag{color:#8eafff;font-size:11px;letter-spacing:.15em;font-weight:800}
-.filters{display:flex;gap:9px;flex-wrap:wrap;margin:20px 0}.field,button{background:#111c2f;color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:10px 12px;font:inherit}.field{min-width:170px}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:15px}.card{background:linear-gradient(180deg,#152139,#111a2b);border:1px solid var(--line);border-radius:14px;overflow:hidden}.visual{height:150px;display:grid;place-items:center;background:linear-gradient(135deg,#20375d,#17243b);font-size:38px;color:#a6b8da}.body{padding:16px}.meta{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:11px}.body h3{margin:12px 0 7px;font-size:16px}.body p{color:#bac8dc;font-size:13px}.pill{border-radius:20px;padding:4px 8px;background:#123d34;color:#75e3b4;font-size:10px;font-weight:800}.empty{padding:35px;text-align:center;border:1px dashed var(--line);border-radius:14px;color:var(--muted)}
+main{max-width:1250px;margin:auto;padding:35px 22px}
+.intro{display:flex;justify-content:space-between;gap:20px;align-items:end;margin-bottom:25px}
+.intro h1{font-size:32px;margin:5px 0}.muted{color:var(--muted)}
+.tag{color:#8eafff;font-size:11px;letter-spacing:.15em;font-weight:800}
+.filters{display:flex;gap:9px;flex-wrap:wrap;margin:20px 0}
+.field,button{background:#111c2f;color:var(--txt);border:1px solid var(--line);border-radius:9px;padding:10px 12px;font:inherit}
+.field{min-width:170px}
+button{cursor:pointer}button.primary{background:#3156a8;border-color:#5279d1}
+button.success{background:#123d34;border-color:#23785d}
+button.danger{background:#48242b;border-color:#8b414b}
+button:disabled{opacity:.5;cursor:not-allowed}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:15px}
+.card,.panel{background:linear-gradient(180deg,#152139,#111a2b);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.visual{height:150px;display:grid;place-items:center;background:linear-gradient(135deg,#20375d,#17243b);font-size:38px;color:#a6b8da}
+.body{padding:16px}.meta{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:11px}
+.body h3{margin:12px 0 7px;font-size:16px}.body p{color:#bac8dc;font-size:13px}
+.pill{border-radius:20px;padding:4px 8px;background:#123d34;color:#75e3b4;font-size:10px;font-weight:800}
+.empty{padding:35px;text-align:center;border:1px dashed var(--line);border-radius:14px;color:var(--muted)}
 footer{max-width:1250px;margin:auto;padding:20px 22px 50px;color:#7587a4;font-size:12px}
-@media(max-width:650px){header,.intro{align-items:flex-start;flex-direction:column}.intro h1{font-size:27px}}
-</style></head>
-<body><header><div class="brand">∑ ProCalculation<small>PUBLIC CONTENT STUDIO</small></div><div class="muted">Educational resources · Student tools</div></header>
-<main><div class="intro"><div><div class="tag">CONTENT LIBRARY</div><h1>Learn smarter with ProCalculation</h1><div class="muted">Explore our latest educational posts and free student resources.</div></div></div>
-<div class="filters"><input id="q" class="field" placeholder="Search content…"><select id="platform" class="field"><option value="">All platforms</option><option>YouTube</option><option>Instagram</option><option>Facebook</option><option>LinkedIn</option></select></div>
-<div id="cards" class="cards"><div class="empty">Loading approved content…</div></div></main>
-<footer>ProCalculation · Public content view. Internal drafts, reviewer notes and approval controls are not displayed.</footer>
+.hidden{display:none!important}
+.panel{padding:22px;margin:20px 0}
+.panel h2{margin-top:0}
+.form{display:grid;gap:12px;max-width:440px}
+.form input{width:100%}
+.message{margin:12px 0;color:#9eb8ff;overflow-wrap:anywhere}
+.user-row{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}
+.user-row:last-child{border-bottom:0}
+.actions{display:flex;gap:7px;flex-wrap:wrap}
+.small{font-size:12px;color:var(--muted)}
+@media(max-width:650px){
+header,.intro{align-items:flex-start;flex-direction:column}
+.intro h1{font-size:27px}
+.user-row{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">∑ ProCalculation
+    <small>PUBLIC CONTENT STUDIO</small>
+  </div>
+  <div class="actions">
+    <span class="muted">Educational resources · Student tools</span>
+    <button id="loginButton" class="primary" onclick="showLogin()">Admin Login</button>
+    <button id="logoutButton" class="hidden" onclick="logout()">Sign out</button>
+  </div>
+</header>
+
+<main>
+  <section id="loginPanel" class="panel hidden">
+    <h2>ProCalculation Admin Login</h2>
+    <p class="muted">Sign in with your authorized ProCalculation account.</p>
+    <form id="loginForm" class="form">
+      <input class="field" id="email" type="email" placeholder="Email address" required>
+      <input class="field" id="password" type="password" placeholder="Password" required>
+      <button class="primary" type="submit">Sign in</button>
+    </form>
+    <div id="authMessage" class="message"></div>
+    <button onclick="hideLogin()">Close</button>
+  </section>
+
+  <section id="adminPanel" class="panel hidden">
+    <h2>Super Admin Dashboard</h2>
+    <p class="muted" id="adminIdentity"></p>
+    <div class="actions">
+      <button class="primary" onclick="loadUsers()">Refresh users</button>
+    </div>
+    <div id="adminMessage" class="message"></div>
+    <h3>Member accounts</h3>
+    <div id="usersList">Loading users...</div>
+  </section>
+
+  <section id="publicLibrary">
+    <div class="intro">
+      <div>
+        <div class="tag">CONTENT LIBRARY</div>
+        <h1>Learn smarter with ProCalculation</h1>
+        <div class="muted">Explore our latest educational posts and free student resources.</div>
+      </div>
+    </div>
+    <div class="filters">
+      <input id="q" class="field" placeholder="Search content…">
+      <select id="platform" class="field">
+        <option value="">All platforms</option>
+        <option>YouTube</option>
+        <option>Instagram</option>
+        <option>Facebook</option>
+        <option>LinkedIn</option>
+      </select>
+    </div>
+    <div id="cards" class="cards">
+      <div class="empty">Loading approved content…</div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  ProCalculation · Public content view. Internal drafts, reviewer notes and approval controls are not displayed.
+</footer>
+
 <script>
-let posts=[];
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-async function load(){try{const r=await fetch('./approved-posts.json',{cache:'no-store'});if(!r.ok)throw Error();posts=await r.json()}catch(e){posts=[]}render()}
-function render(){const q=document.getElementById('q').value.toLowerCase(),pl=document.getElementById('platform').value;const a=posts.filter(p=>(!pl||p.platform===pl)&&[p.title,p.caption,p.platform].join(' ').toLowerCase().includes(q));document.getElementById('cards').innerHTML=a.length?a.map(p=>`<article class="card"><div class="visual">${p.media_type==='Video'?'▶':p.media_type==='Carousel'?'▧':'▤'}</div><div class="body"><div class="meta"><span>${esc(p.platform)} · ${esc(p.post_id)}</span><span class="pill">APPROVED</span></div><h3>${esc(p.title)}</h3><p>${esc(p.caption)}</p><div class="meta">${esc(p.schedule_date||'')} ${esc(p.schedule_time||'')}</div></div></article>`).join(''):'<div class="empty">No public approved posts yet. Approved posts will appear here after the private workflow publishes the public feed.</div>'}
-document.getElementById('q').addEventListener('input',render);document.getElementById('platform').addEventListener('change',render);load();
-</script></body></html>
+/* Supabase public project configuration */
+const SUPABASE_URL = 'https://ntvnnlrmwibbsloiygnn.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_WViM5atTlboYiYlxML1yJg_Z2AbjfQa';
+
+const sb = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY
+);
+
+const SUPER_ADMIN_EMAIL = 'procalculationio@gmail.com';
+
+let posts = [];
+let currentProfile = null;
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({
+  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+}[c]));
+
+function showLogin(){
+  document.getElementById('loginPanel').classList.remove('hidden');
+  document.getElementById('authMessage').textContent='';
+}
+function hideLogin(){
+  document.getElementById('loginPanel').classList.add('hidden');
+}
+
+async function loadPosts(){
+  try{
+    const r=await fetch('./approved-posts.json',{cache:'no-store'});
+    if(!r.ok) throw Error('Could not load content');
+    posts=await r.json();
+  }catch(e){posts=[]}
+  renderPosts();
+}
+
+function renderPosts(){
+  const q=document.getElementById('q').value.toLowerCase();
+  const pl=document.getElementById('platform').value;
+  const a=posts.filter(p=>
+    (!pl||p.platform===pl) &&
+    [p.title,p.caption,p.platform].join(' ').toLowerCase().includes(q)
+  );
+  document.getElementById('cards').innerHTML=a.length
+    ?a.map(p=>`<article class="card">
+      <div class="visual">${p.media_type==='Video'?'▶':p.media_type==='Carousel'?'▧':'▤'}</div>
+      <div class="body">
+        <div class="meta"><span>${esc(p.platform)} · ${esc(p.post_id)}</span><span class="pill">APPROVED</span></div>
+        <h3>${esc(p.title)}</h3>
+        <p>${esc(p.caption)}</p>
+        <div class="meta">${esc(p.schedule_date||'')} ${esc(p.schedule_time||'')}</div>
+      </div>
+    </article>`).join('')
+    :'<div class="empty">No public approved posts yet. Approved posts will appear here after the private workflow publishes the public feed.</div>';
+}
+
+document.getElementById('q').addEventListener('input',renderPosts);
+document.getElementById('platform').addEventListener('change',renderPosts);
+
+document.getElementById('loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const message=document.getElementById('authMessage');
+  message.textContent='Signing in...';
+
+  const {error}=await sb.auth.signInWithPassword({
+    email:document.getElementById('email').value.trim(),
+    password:document.getElementById('password').value
+  });
+
+  if(error){
+    message.textContent='Login failed: '+error.message;
+    return;
+  }
+  message.textContent='Login successful. Checking administrator access...';
+  await checkAccess();
+});
+
+async function checkAccess(){
+  const {data:{user},error:userError}=await sb.auth.getUser();
+
+  if(userError||!user){
+    currentProfile=null;
+    updateInterface();
+    return;
+  }
+
+  const {data,error}=await sb
+    .from('profiles')
+    .select('id,email,role,status')
+    .eq('id',user.id)
+    .maybeSingle();
+
+  if(error||!data){
+    currentProfile=null;
+    document.getElementById('authMessage').textContent=
+      'Unable to verify your profile. Contact the administrator.';
+    await sb.auth.signOut();
+    updateInterface();
+    return;
+  }
+
+  if(
+    data.email.toLowerCase()!==SUPER_ADMIN_EMAIL ||
+    data.role!=='super_admin' ||
+    data.status!=='approved'
+  ){
+    currentProfile=null;
+    document.getElementById('authMessage').textContent=
+      'Access denied. This account is not an approved Super Admin.';
+    await sb.auth.signOut();
+    updateInterface();
+    return;
+  }
+
+  currentProfile=data;
+  hideLogin();
+  updateInterface();
+  await loadUsers();
+}
+
+function updateInterface(){
+  const isAdmin=!!currentProfile;
+  document.getElementById('loginButton').classList.toggle('hidden',isAdmin);
+  document.getElementById('logoutButton').classList.toggle('hidden',!isAdmin);
+  document.getElementById('adminPanel').classList.toggle('hidden',!isAdmin);
+  document.getElementById('adminIdentity').textContent=
+    isAdmin?'Signed in as '+currentProfile.email+' · Super Admin':'';
+}
+
+async function loadUsers(){
+  if(!currentProfile)return;
+
+  const box=document.getElementById('usersList');
+  const message=document.getElementById('adminMessage');
+  box.textContent='Loading users...';
+  message.textContent='';
+
+  const {data,error}=await sb
+    .from('profiles')
+    .select('id,email,display_name,role,status,created_at')
+    .order('created_at',{ascending:false});
+
+  if(error){
+    box.textContent='Could not load users: '+error.message;
+    return;
+  }
+
+  if(!data.length){
+    box.innerHTML='<div class="empty">No registered users yet.</div>';
+    return;
+  }
+
+  box.innerHTML=data.map(u=>`
+    <div class="user-row">
+      <div>
+        <strong>${esc(u.email)}</strong>
+        <div class="small">${esc(u.display_name||'No display name')}</div>
+      </div>
+      <div>${esc(u.role)}</div>
+      <div>Status: <strong>${esc(u.status)}</strong></div>
+      <div class="actions">
+        ${u.role!=='super_admin'&&u.status!=='approved'
+          ?`<button class="success" onclick="changeStatus('${u.id}','approved')">Approve</button>`:''}
+        ${u.role!=='super_admin'&&u.status!=='rejected'
+          ?`<button class="danger" onclick="changeStatus('${u.id}','rejected')">Reject</button>`:''}
+        ${u.role!=='super_admin'&&u.status!=='pending'
+          ?`<button onclick="changeStatus('${u.id}','pending')">Set pending</button>`:''}
+      </div>
+    </div>
+  `).join('');
+}
+
+async function changeStatus(userId,status){
+  if(!currentProfile)return;
+  if(!confirm('Change this user status to '+status+'?'))return;
+
+  const message=document.getElementById('adminMessage');
+  message.textContent='Updating user...';
+
+  const {error}=await sb.rpc('admin_update_profile',{
+    p_user_id:userId,
+    p_status:status
+  });
+
+  if(error){
+    message.textContent='Update failed: '+error.message;
+    return;
+  }
+
+  message.textContent='User status updated successfully.';
+  await loadUsers();
+}
+
+async function logout(){
+  await sb.auth.signOut();
+  currentProfile=null;
+  updateInterface();
+  hideLogin();
+}
+
+sb.auth.onAuthStateChange((event,session)=>{
+  if(event==='SIGNED_OUT'){
+    currentProfile=null;
+    updateInterface();
+  }
+  if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'){
+    setTimeout(()=>checkAccess(),0);
+  }
+});
+
+(async()=>{
+  await loadPosts();
+  await checkAccess();
+})();
+</script>
+</body>
+</html>
