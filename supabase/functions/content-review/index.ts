@@ -191,6 +191,10 @@ Deno.serve(async (req) => {
       if (ownerPost && ownerPost !== postId) throw new Error("Safety check stopped: " + file.name + " belongs to a different post.");
       files.push(file);
     }
+    if (!files.length && action === "reject") {
+      await updateStatus(token, spreadsheetId, rowIndex + 1, "REJECTED", idx.status);
+      return reply({ ok: true, post_id: postId, status: "REJECTED", message: "Rejected. All associated staging assets were already in Drive trash." });
+    }
     if (!files.length) return reply({ error: "No active associated files remain. Sheet status was not changed." }, 409);
     if (action === "approve") {
       const path = targetPath(row[idx.platform] || "", row[idx.type] || "");
