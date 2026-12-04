@@ -121,16 +121,7 @@ Deno.serve(async (req) => {
         const row = rows[n] || [];
         const postId = row[idx.id] || "";
         if (!postId) continue;
-        let destination = "";
-    if (action === "approve") {
-      const path = targetPath(row[idx.platform] || "", row[idx.type] || "");
-      const parent = (folder.parents || [])[0];
-      if (!parent) throw new Error("Cannot resolve the publishing queue parent folder.");
-      const queueRoot = await listChildren(parent, "05_PUBLISHING_QUEUE", token);
-      const platformRoot = await listChildren(queueRoot, path[0], token);
-      destination = await listChildren(platformRoot, path[1], token);
-    }
-    const ids = String(row[idx.files] || "").split(",").map((x) => x.trim()).filter(Boolean);
+        const ids = String(row[idx.files] || "").split(",").map((x) => x.trim()).filter(Boolean);
         const primary = extractId(row[idx.link] || "");
         if (primary && !ids.includes(primary)) ids.push(primary);
         posts.set(postId, {
@@ -168,6 +159,15 @@ Deno.serve(async (req) => {
     const rowIndex = rows.findIndex((r, i) => i > 0 && String(r[idx.id] || "").trim() === postId);
     if (rowIndex < 1) return reply({ error: "Post was not found in the Posts sheet." }, 404);
     const row = rows[rowIndex] || [];
+    let destination = "";
+    if (action === "approve") {
+      const path = targetPath(row[idx.platform] || "", row[idx.type] || "");
+      const parent = (folder.parents || [])[0];
+      if (!parent) throw new Error("Cannot resolve the publishing queue parent folder.");
+      const queueRoot = await listChildren(parent, "05_PUBLISHING_QUEUE", token);
+      const platformRoot = await listChildren(queueRoot, path[0], token);
+      destination = await listChildren(platformRoot, path[1], token);
+    }
     const currentStatus = String(row[idx.status] || "DRAFT").toUpperCase();
     if (action === "approve" && currentStatus === "APPROVED") return reply({ ok: true, post_id: postId, status: "APPROVED", message: "This post is already approved." });
     if (action === "reject" && currentStatus === "REJECTED") return reply({ ok: true, post_id: postId, status: "REJECTED", message: "This post is already rejected." });
