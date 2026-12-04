@@ -74,9 +74,11 @@ function extractId(link: string) {
 async function getSheet(token: string, spreadsheetId: string) {
   return await gapi("https://sheets.googleapis.com/v4/spreadsheets/" + enc(spreadsheetId) + "/values/Posts!A1:K", token);
 }
-async function updateStatus(token: string, spreadsheetId: string, rowNumber: number, status: string) {
+async function updateStatus(token: string, spreadsheetId: string, rowNumber: number, status: string, columnIndex: number) {
+  let n = columnIndex + 1, col = "";
+  while (n > 0) { const rem = (n - 1) % 26; col = String.fromCharCode(65 + rem) + col; n = Math.floor((n - 1) / 26); }
   await gapi("https://sheets.googleapis.com/v4/spreadsheets/" + enc(spreadsheetId) +
-    "/values/Posts!J" + rowNumber + ":J" + rowNumber + "?valueInputOption=RAW",
+    "/values/Posts!" + col + rowNumber + ":" + col + rowNumber + "?valueInputOption=RAW",
     token, "PUT", { values: [[status]] });
 }
 Deno.serve(async (req) => {
@@ -119,7 +121,16 @@ Deno.serve(async (req) => {
         const row = rows[n] || [];
         const postId = row[idx.id] || "";
         if (!postId) continue;
-        const ids = String(row[idx.files] || "").split(",").map((x) => x.trim()).filter(Boolean);
+        let destination = "";
+    if (action === "approve") {
+      const path = targetPath(row[idx.platform] || "", row[idx.type] || "");
+      const parent = (folder.parents || [])[0];
+      if (!parent) throw new Error("Cannot resolve the publishing queue parent folder.");
+      const queueRoot = await listChildren(parent, "05_PUBLISHING_QUEUE", token);
+      const platformRoot = await listChildren(queueRoot, path[0], token);
+      destination = await listChildren(platformRoot, path[1], token);
+    }
+    const ids = String(row[idx.files] || "").split(",").map((x) => x.trim()).filter(Boolean);
         const primary = extractId(row[idx.link] || "");
         if (primary && !ids.includes(primary)) ids.push(primary);
         posts.set(postId, {
@@ -173,25 +184,24 @@ Deno.serve(async (req) => {
     for (const id of ids) {
       const file = await driveFile(id, "id,name,mimeType,parents,trashed,appProperties", token);
       if (file.trashed) continue;
-      if (!(file.parents || []).includes(stagingId)) throw new Error("Safety check stopped: " + file.name + " is not in the review staging folder.");
+      const parents = file.parents || [];
+      if (action === "approve" ? (!parents.includes(stagingId) && !parents.includes(destination)) : !parents.includes(stagingId))
+        throw new Error("Safety check stopped: " + file.name + " is outside the permitted review/queue folders.");
       const ownerPost = file.appProperties?.post_id;
       if (ownerPost && ownerPost !== postId) throw new Error("Safety check stopped: " + file.name + " belongs to a different post.");
       files.push(file);
     }
-    if (!files.length) return reply({ error: "No active associated files remain in staging. Sheet status was not changed." }, 409);
+    if (!files.length) return reply({ error: "No active associated files remain. Sheet status was not changed." }, 409);
     if (action === "approve") {
       const path = targetPath(row[idx.platform] || "", row[idx.type] || "");
-      const parent = (folder.parents || [])[0];
-      if (!parent) throw new Error("Cannot resolve the publishing queue parent folder.");
-      const queueRoot = await listChildren(parent, "05_PUBLISHING_QUEUE", token);
-      const platformRoot = await listChildren(queueRoot, path[0], token);
-      const destination = await listChildren(platformRoot, path[1], token);
       for (const file of files) {
-        await gapi("https://www.googleapis.com/drive/v3/files/" + enc(file.id) + "?addParents=" + enc(destination) + "&removeParents=" + enc(stagingId) + "&fields=id,parents",
-          token, "PATCH", {});
+        if ((file.parents || []).includes(stagingId)) {
+          await gapi("https://www.googleapis.com/drive/v3/files/" + enc(file.id) + "?addParents=" + enc(destination) + "&removeParents=" + enc(stagingId) + "&fields=id,parents",
+            token, "PATCH", {});
+        }
       }
       try {
-        await updateStatus(token, spreadsheetId, rowIndex + 1, "APPROVED");
+        await updateStatus(token, spreadsheetId, rowIndex + 1, "APPROVED", idx.status);
       } catch (e) {
         return reply({ ok: false, post_id: postId, status: "APPROVAL_SYNC_PENDING", moved_file_ids: files.map((f) => f.id), error: String(e), message: "Assets moved to the publishing queue, but the sheet status update failed. Retry approval to synchronize." }, 502);
       }
@@ -203,7 +213,7 @@ Deno.serve(async (req) => {
         catch (e) { failures.push({ file_id: file.id, error: String(e) }); }
       }
       if (failures.length) return reply({ ok: false, post_id: postId, status: "REJECTION_SYNC_PENDING", failures, message: "Some assets could not be moved to Drive trash. The sheet remains unchanged; retry rejection." }, 502);
-      await updateStatus(token, spreadsheetId, rowIndex + 1, "REJECTED");
+      await updateStatus(token, spreadsheetId, rowIndex + 1, "REJECTED", idx.status);
       return reply({ ok: true, post_id: postId, status: "REJECTED", trashed_file_ids: files.map((f) => f.id), message: "Rejected. Associated staging assets were moved to Drive trash." });
     }
   } catch (error) {
