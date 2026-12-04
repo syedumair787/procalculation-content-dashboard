@@ -1,0 +1,226 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const reply = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+async function googleToken() {
+  const clientId = Deno.env.get("GOOGLE_CLIENT_ID");
+  const clientSecret = Deno.env.get("GOOGLE_CLIENT_SECRET");
+  const refreshToken = Deno.env.get("GOOGLE_REFRESH_TOKEN");
+  if (!clientId || !clientSecret || !refreshToken) throw new Error("Google OAuth secrets are not configured.");
+  const response = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, refresh_token: refreshToken, grant_type: "refresh_token" }),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error("Google token refresh failed: " + (data.error_description || data.error || response.status));
+  return data.access_token as string;
+}
+async function gapi(url: string, token: string, method = "GET", body?: unknown) {
+  const response = await fetch(url, {
+    method, headers: { Authorization: "Bearer " + token, ...(body ? { "Content-Type": "application/json" } : {}) },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  const raw = await response.text();
+  let data: any = {};
+  try { data = raw ? JSON.parse(raw) : {}; } catch { data = { raw }; }
+  if (!response.ok) throw new Error("Google API " + method + " failed (" + response.status + "): " + (data.error?.message || raw));
+  return data;
+}
+const enc = (v: string) => encodeURIComponent(v);
+const driveFile = (id: string, fields: string, token: string) =>
+  gapi("https://www.googleapis.com/drive/v3/files/" + enc(id) + "?fields=" + enc(fields), token);
+async function listChildren(parent: string, name: string, token: string) {
+  const q = "'" + parent.replace(/'/g, "\\'") + "' in parents and name='" + name.replace(/'/g, "\\'") + "' and mimeType='application/vnd.google-apps.folder' and trashed=false";
+  const data = await gapi("https://www.googleapis.com/drive/v3/files?q=" + enc(q) + "&pageSize=100&fields=" + enc("files(id,name,parents)"), token);
+  const found = data.files || [];
+  if (found.length !== 1) throw new Error("Expected exactly one folder named " + name + " under its parent; found " + found.length + ". No files were moved.");
+  return found[0].id as string;
+}
+const platformFolder: Record<string, string> = {
+  "YOUTUBE": "SHORTS",
+  "INSTAGRAM_REELS": "REELS",
+  "INSTAGRAM_CAROUSELS": "CAROUSELS_AND_IMAGES",
+  "INSTAGRAM_IMAGES": "CAROUSELS_AND_IMAGES",
+  "FACEBOOK_IMAGES": "TEXT_AND_IMAGES",
+  "FACEBOOK_TEXT": "TEXT_AND_IMAGES",
+  "FACEBOOK_VIDEOS": "VIDEOS",
+  "LINKEDIN_POSTS": "PROFESSIONAL_POSTS",
+  "LINKEDIN_IMAGES": "IMAGES",
+  "LINKEDIN_VIDEOS": "VIDEOS",
+};
+function targetPath(platform: string, mediaType: string) {
+  const p = platform.trim().toUpperCase();
+  const m = mediaType.trim().toUpperCase();
+  if (p === "YOUTUBE") return ["YOUTUBE", "SHORTS"];
+  if (p === "INSTAGRAM") return ["INSTAGRAM", m.includes("CAROUSEL") || m.includes("IMAGE") ? "CAROUSELS_AND_IMAGES" : "REELS"];
+  if (p === "FACEBOOK") return ["FACEBOOK", m.includes("VIDEO") ? "VIDEOS" : "TEXT_AND_IMAGES"];
+  if (p === "LINKEDIN") return ["LINKEDIN", m.includes("VIDEO") ? "VIDEOS" : m.includes("IMAGE") ? "IMAGES" : "PROFESSIONAL_POSTS"];
+  throw new Error("Unsupported platform: " + platform);
+}
+function getCol(headers: string[], name: string, fallback: number) {
+  const i = headers.findIndex((v) => String(v || "").trim().toLowerCase() === name.toLowerCase());
+  return i >= 0 ? i : fallback;
+}
+function extractId(link: string) {
+  const m = String(link || "").match(/(?:\/d\/|[?&]id=)([A-Za-z0-9_-]{10,})/);
+  return m ? m[1] : "";
+}
+async function getSheet(token: string, spreadsheetId: string) {
+  return await gapi("https://sheets.googleapis.com/v4/spreadsheets/" + enc(spreadsheetId) + "/values/Posts!A1:K", token);
+}
+async function updateStatus(token: string, spreadsheetId: string, rowNumber: number, status: string, columnIndex: number) {
+  let n = columnIndex + 1, col = "";
+  while (n > 0) { const rem = (n - 1) % 26; col = String.fromCharCode(65 + rem) + col; n = Math.floor((n - 1) / 26); }
+  await gapi("https://sheets.googleapis.com/v4/spreadsheets/" + enc(spreadsheetId) +
+    "/values/Posts!" + col + rowNumber + ":" + col + rowNumber + "?valueInputOption=RAW",
+    token, "PUT", { values: [[status]] });
+}
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
+  try {
+    const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    if (!jwt) return reply({ error: "Sign-in required" }, 401);
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+    const { data: userData, error: userError } = await admin.auth.getUser(jwt);
+    if (userError || !userData.user) return reply({ error: "Invalid or expired session" }, 401);
+    const { data: profile, error: profileError } = await admin.from("profiles").select("id,role,status").eq("id", userData.user.id).maybeSingle();
+    if (profileError || !profile || profile.status !== "approved" || !["member", "super_admin"].includes(profile.role))
+      return reply({ error: "Approved member or Super Admin access required" }, 403);
+
+    const body = await req.json().catch(() => ({}));
+    const action = String(body.action || "list").toLowerCase();
+    const stagingId = Deno.env.get("GOOGLE_DRIVE_STAGING_FOLDER_ID");
+    const spreadsheetId = Deno.env.get("GOOGLE_SPREADSHEET_ID") || "1dulZD6bD1oEnZmAslbOt5VJlZ5zuX5V9TQT_2sNlUjg";
+    if (!stagingId) throw new Error("GOOGLE_DRIVE_STAGING_FOLDER_ID is not configured.");
+    const token = await googleToken();
+    const folder = await driveFile(stagingId, "id,name,mimeType,trashed,parents", token);
+    if (folder.mimeType !== "application/vnd.google-apps.folder" || folder.trashed) throw new Error("Staging folder is not active.");
+    const sheet = await getSheet(token, spreadsheetId);
+    const rows: string[][] = sheet.values || [];
+    const headers = rows[0] || [];
+    const idx = {
+      id: getCol(headers, "Post #", 0), platform: getCol(headers, "Platform", 1),
+      title: getCol(headers, "Post Title", 2), caption: getCol(headers, "Caption", 3),
+      hashtags: getCol(headers, "Hashtags", 4), date: getCol(headers, "Schedule Date", 5),
+      time: getCol(headers, "Schedule Time", 6), type: getCol(headers, "Media Type", 7),
+      link: getCol(headers, "Drive Media Link", 8), status: getCol(headers, "Status", 9),
+      files: getCol(headers, "Media File IDs", 10),
+    };
+    if (action === "list") {
+      const driveData = await gapi("https://www.googleapis.com/drive/v3/files?q=" + enc("'" + stagingId + "' in parents and trashed=false") +
+        "&pageSize=1000&orderBy=createdTime desc&fields=" + enc("files(id,name,mimeType,size,createdTime,modifiedTime,webViewLink,thumbnailLink,appProperties),nextPageToken"), token);
+      const posts = new Map<string, any>();
+      for (let n = 1; n < rows.length; n++) {
+        const row = rows[n] || [];
+        const postId = row[idx.id] || "";
+        if (!postId) continue;
+        let destination = "";
+    if (action === "approve") {
+      const path = targetPath(row[idx.platform] || "", row[idx.type] || "");
+      const parent = (folder.parents || [])[0];
+      if (!parent) throw new Error("Cannot resolve the publishing queue parent folder.");
+      const queueRoot = await listChildren(parent, "05_PUBLISHING_QUEUE", token);
+      const platformRoot = await listChildren(queueRoot, path[0], token);
+      destination = await listChildren(platformRoot, path[1], token);
+    }
+    const ids = String(row[idx.files] || "").split(",").map((x) => x.trim()).filter(Boolean);
+        const primary = extractId(row[idx.link] || "");
+        if (primary && !ids.includes(primary)) ids.push(primary);
+        posts.set(postId, {
+          post_id: postId, platform: row[idx.platform] || "", title: row[idx.title] || "",
+          caption: row[idx.caption] || "", hashtags: row[idx.hashtags] || "",
+          schedule_date: row[idx.date] || "", schedule_time: row[idx.time] || "",
+          media_type: row[idx.type] || "", status: row[idx.status] || "DRAFT",
+          sheet_row: n + 1, file_ids: ids, media: [],
+        });
+      }
+      const byId = new Map<string, any>();
+      for (const p of posts.values()) for (const id of p.file_ids) byId.set(id, p);
+      for (const file of driveData.files || []) {
+        const p = byId.get(file.id);
+        const props = file.appProperties || {};
+        const target = p || (props.post_id ? posts.get(props.post_id) : null);
+        const item = {
+          file_id: file.id, name: file.name, mime_type: file.mimeType, size: file.size || "",
+          created_time: file.createdTime || "", web_view_link: file.webViewLink || "https://drive.google.com/file/d/" + file.id + "/view",
+          preview_link: "https://drive.google.com/file/d/" + file.id + "/preview",
+          thumbnail_link: file.thumbnailLink || "", post_id: target?.post_id || props.post_id || "",
+          platform: target?.platform || props.platform || "", title: target?.title || "",
+          caption: target?.caption || "", schedule_date: target?.schedule_date || "",
+          schedule_time: target?.schedule_time || "", media_type: target?.media_type || "",
+          status: target?.status || "DRAFT", linked_to_sheet: !!target,
+        };
+        if (target) { target.media.push(item); target.file_ids = Array.from(new Set([...target.file_ids, file.id])); }
+        else posts.set("orphan:" + file.id, { post_id: "orphan:" + file.id, platform: "", title: file.name, caption: "", status: "UNLINKED", media: [item], file_ids: [file.id], sheet_row: 0 });
+      }
+      return reply({ folder: folder.name, count: posts.size, posts: Array.from(posts.values()), items: Array.from(posts.values()).flatMap((p) => p.media), note: "Only assets in the review staging folder are shown. Unlinked assets are read-only." });
+    }
+    if (action !== "approve" && action !== "reject") return reply({ error: "Unsupported action. Use list, approve, or reject." }, 400);
+    const postId = String(body.post_id || "").trim();
+    if (!postId || postId.startsWith("orphan:")) return reply({ error: "A valid post_id is required." }, 400);
+    const rowIndex = rows.findIndex((r, i) => i > 0 && String(r[idx.id] || "").trim() === postId);
+    if (rowIndex < 1) return reply({ error: "Post was not found in the Posts sheet." }, 404);
+    const row = rows[rowIndex] || [];
+    const currentStatus = String(row[idx.status] || "DRAFT").toUpperCase();
+    if (action === "approve" && currentStatus === "APPROVED") return reply({ ok: true, post_id: postId, status: "APPROVED", message: "This post is already approved." });
+    if (action === "reject" && currentStatus === "REJECTED") return reply({ ok: true, post_id: postId, status: "REJECTED", message: "This post is already rejected." });
+    if (action === "approve" && !["DRAFT", "PENDING", "APPROVAL_SYNC_PENDING"].includes(currentStatus))
+      return reply({ error: "This post cannot be approved from status " + currentStatus + "." }, 409);
+    if (action === "reject" && !["DRAFT", "PENDING", "REJECTION_SYNC_PENDING", "APPROVAL_SYNC_PENDING"].includes(currentStatus))
+      return reply({ error: "This post cannot be rejected from status " + currentStatus + "." }, 409);
+
+    const ids = String(row[idx.files] || "").split(",").map((x) => x.trim()).filter(Boolean);
+    const primaryId = extractId(row[idx.link] || "");
+    if (primaryId && !ids.includes(primaryId)) ids.push(primaryId);
+    if (!ids.length) return reply({ error: "No associated Drive file IDs were recorded. No files were changed." }, 409);
+    const files = [];
+    for (const id of ids) {
+      const file = await driveFile(id, "id,name,mimeType,parents,trashed,appProperties", token);
+      if (file.trashed) continue;
+      const parents = file.parents || [];
+      if (action === "approve" ? (!parents.includes(stagingId) && !parents.includes(destination)) : !parents.includes(stagingId))
+        throw new Error("Safety check stopped: " + file.name + " is outside the permitted review/queue folders.");
+      const ownerPost = file.appProperties?.post_id;
+      if (ownerPost && ownerPost !== postId) throw new Error("Safety check stopped: " + file.name + " belongs to a different post.");
+      files.push(file);
+    }
+    if (!files.length && action === "reject") {
+      await updateStatus(token, spreadsheetId, rowIndex + 1, "REJECTED", idx.status);
+      return reply({ ok: true, post_id: postId, status: "REJECTED", message: "Rejected. All associated staging assets were already in Drive trash." });
+    }
+    if (!files.length) return reply({ error: "No active associated files remain. Sheet status was not changed." }, 409);
+    if (action === "approve") {
+      const path = targetPath(row[idx.platform] || "", row[idx.type] || "");
+      for (const file of files) {
+        if ((file.parents || []).includes(stagingId)) {
+          await gapi("https://www.googleapis.com/drive/v3/files/" + enc(file.id) + "?addParents=" + enc(destination) + "&removeParents=" + enc(stagingId) + "&fields=id,parents",
+            token, "PATCH", {});
+        }
+      }
+      try {
+        await updateStatus(token, spreadsheetId, rowIndex + 1, "APPROVED", idx.status);
+      } catch (e) {
+        return reply({ ok: false, post_id: postId, status: "APPROVAL_SYNC_PENDING", moved_file_ids: files.map((f) => f.id), error: String(e), message: "Assets moved to the publishing queue, but the sheet status update failed. Retry approval to synchronize." }, 502);
+      }
+      return reply({ ok: true, post_id: postId, status: "APPROVED", moved_file_ids: files.map((f) => f.id), destination: path.join("/"), message: "Approved and moved to " + path.join("/") + "." });
+    } else {
+      const failures = [];
+      for (const file of files) {
+        try { await gapi("https://www.googleapis.com/drive/v3/files/" + enc(file.id), token, "PATCH", { trashed: true }); }
+        catch (e) { failures.push({ file_id: file.id, error: String(e) }); }
+      }
+      if (failures.length) return reply({ ok: false, post_id: postId, status: "REJECTION_SYNC_PENDING", failures, message: "Some assets could not be moved to Drive trash. The sheet remains unchanged; retry rejection." }, 502);
+      await updateStatus(token, spreadsheetId, rowIndex + 1, "REJECTED", idx.status);
+      return reply({ ok: true, post_id: postId, status: "REJECTED", trashed_file_ids: files.map((f) => f.id), message: "Rejected. Associated staging assets were moved to Drive trash." });
+    }
+  } catch (error) {
+    return reply({ error: error instanceof Error ? error.message : String(error) }, 500);
+  }
+});
