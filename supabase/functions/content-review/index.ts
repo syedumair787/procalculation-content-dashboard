@@ -71,6 +71,11 @@ function extractId(link: string) {
   const m = String(link || "").match(/(?:\/d\/|[?&]id=)([A-Za-z0-9_-]{10,})/);
   return m ? m[1] : "";
 }
+async function findPlatformCopy(token: string, destination: string, postId: string, sourceId: string) {
+  const q = "'" + destination + "' in parents and trashed=false and appProperties has { key='post_id' and value='" + postId.replace(/'/g, "\\\\'") + "' } and appProperties has { key='source_file_id' and value='" + sourceId.replace(/'/g, "\\\\'") + "' }";
+  const data = await gapi("https://www.googleapis.com/drive/v3/files?q=" + enc(q) + "&pageSize=100&fields=" + enc("files(id,name,parents,webViewLink,appProperties)"), token);
+  return data.files || [];
+}
 async function getSheet(token: string, spreadsheetId: string) {
   return await gapi("https://sheets.googleapis.com/v4/spreadsheets/" + enc(spreadsheetId) + "/values/Posts!A1:K", token);
 }
@@ -213,7 +218,7 @@ Deno.serve(async (req) => {
       } catch (e) {
         return reply({ ok: false, post_id: postId, status: "APPROVAL_SYNC_PENDING", moved_file_ids: files.map((f) => f.id), error: String(e), message: "Assets moved to the publishing queue, but the sheet status update failed. Retry approval to synchronize." }, 502);
       }
-      return reply({ ok: true, post_id: postId, status: "APPROVED", source_file_ids: files.map((f) => f.id), destination: path.join("/"), message: "Approved; platform-specific publishing copy created in " + path.join("/") + ". The master review asset remains available for other platform approvals." });
+      return reply({ ok: true, post_id: postId, status: "APPROVED", source_file_ids: files.map((f) => f.id), copied_file_ids: copied.map((f) => f.id), destination: path.join("/"), message: "Approved; platform-specific publishing copy created in " + path.join("/") + ". The master review asset remains available for other platform approvals." });
     } else {
       const failures = [];
       for (const file of files) {
