@@ -207,19 +207,29 @@ Deno.serve(async (req) => {
     if (!files.length) return reply({ error: "No active associated files remain. Sheet status was not changed." }, 409);
     if (action === "approve") {
       const path = targetPath(row[idx.platform] || "", row[idx.type] || "");
+      const copied = [];
       for (const file of files) {
+        const existing = await findPlatformCopy(token, destination, postId, file.id);
+        if (existing.length > 1) throw new Error("Duplicate platform copies already exist for " + file.name + "; manual review required.");
+        if (existing.length === 1) { copied.push(existing[0]); continue; }
         if ((file.parents || []).includes(stagingId)) {
-          await gapi("https://www.googleapis.com/drive/v3/files/" + enc(file.id) + "/copy?fields=id,name,parents,webViewLink",
+          const created = await gapi("https://www.googleapis.com/drive/v3/files/" + enc(file.id) + "/copy?fields=id,name,parents,webViewLink",
             token, "POST", { name: file.name, parents: [destination], appProperties: { post_id: postId, platform: String(row[idx.platform] || "").toUpperCase(), source_file_id: file.id } });
+          copied.push(created);
         }
       }
       try {
         await updateStatus(token, spreadsheetId, rowIndex + 1, "APPROVED", idx.status);
       } catch (e) {
-        return reply({ ok: false, post_id: postId, status: "APPROVAL_SYNC_PENDING", moved_file_ids: files.map((f) => f.id), error: String(e), message: "Assets moved to the publishing queue, but the sheet status update failed. Retry approval to synchronize." }, 502);
+        return reply({ ok: false, post_id: postId, status: "APPROVAL_SYNC_PENDING", copied_file_ids: copied.map((f) => f.id), error: String(e), message: "Assets moved to the publishing queue, but the sheet status update failed. Retry approval to synchronize." }, 502);
       }
       return reply({ ok: true, post_id: postId, status: "APPROVED", source_file_ids: files.map((f) => f.id), copied_file_ids: copied.map((f) => f.id), destination: path.join("/"), message: "Approved; platform-specific publishing copy created in " + path.join("/") + ". The master review asset remains available for other platform approvals." });
     } else {
+      const isSharedVideo = String(row[idx.type] || "").toUpperCase().includes("VIDEO");
+      if (isSharedVideo) {
+        await updateStatus(token, spreadsheetId, rowIndex + 1, "REJECTED", idx.status);
+        return reply({ ok: true, post_id: postId, status: "REJECTED", retained_master_file_ids: files.map((f) => f.id), message: "This platform placement was rejected. The shared master video remains in staging for the other platform review." });
+      }
       const failures = [];
       for (const file of files) {
         try { await gapi("https://www.googleapis.com/drive/v3/files/" + enc(file.id), token, "PATCH", { trashed: true }); }
