@@ -71,8 +71,13 @@ function extractId(link: string) {
   const m = String(link || "").match(/(?:\/d\/|[?&]id=)([A-Za-z0-9_-]{10,})/);
   return m ? m[1] : "";
 }
+async function findPlatformCopy(token: string, destination: string, postId: string, sourceId: string) {
+  const q = "'" + destination + "' in parents and trashed=false and appProperties has { key='post_id' and value='" + postId.replace(/'/g, "\\\\'") + "' } and appProperties has { key='source_file_id' and value='" + sourceId.replace(/'/g, "\\\\'") + "' }";
+  const data = await gapi("https://www.googleapis.com/drive/v3/files?q=" + enc(q) + "&pageSize=100&fields=" + enc("files(id,name,parents,webViewLink,appProperties)"), token);
+  return data.files || [];
+}
 async function getSheet(token: string, spreadsheetId: string) {
-  return await gapi("https://sheets.googleapis.com/v4/spreadsheets/" + enc(spreadsheetId) + "/values/Posts!A1:K", token);
+  return await gapi("https://sheets.googleapis.com/v4/spreadsheets/" + enc(spreadsheetId) + "/values/Posts!A1:M", token);
 }
 async function updateStatus(token: string, spreadsheetId: string, rowNumber: number, status: string, columnIndex: number) {
   let n = columnIndex + 1, col = "";
@@ -112,32 +117,118 @@ Deno.serve(async (req) => {
       time: getCol(headers, "Schedule Time", 6), type: getCol(headers, "Media Type", 7),
       link: getCol(headers, "Drive Media Link", 8), status: getCol(headers, "Status", 9),
       files: getCol(headers, "Media File IDs", 10),
+      week: getCol(headers, "Week ID", 11), rejectionReason: getCol(headers, "Rejection Reason", 12),
     };
+    const canonicalPlatform = (value: string) => {
+      const s = String(value || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "");
+      if (s === "yt" || s === "ytshorts" || s.startsWith("youtube")) return "YouTube";
+      if (s === "ig" || s === "reels" || s.startsWith("igreel") || s.startsWith("instagram")) return "Instagram";
+      if (s === "fb" || s.startsWith("facebook")) return "Facebook";
+      if (s === "li" || s.startsWith("linkedin")) return "LinkedIn";
+      return String(value || "").trim();
+    };
+    const rowFileIds = (row: string[]) => {
+      const ids = String(row[idx.files] || "").split(",").map((x) => x.trim()).filter(Boolean);
+      const primary = extractId(row[idx.link] || "");
+      if (primary && !ids.includes(primary)) ids.push(primary);
+      return ids;
+    };
+    if (action === "repair_shared_video_placements") {
+      if (profile.role !== "super_admin") return reply({ error: "Only the Super Admin can register shared-video placements." }, 403);
+      const driveData = await gapi("https://www.googleapis.com/drive/v3/files?q=" + enc("'" + stagingId + "' in parents and trashed=false") +
+        "&pageSize=1000&fields=" + enc("files(id,name,mimeType,webViewLink,appProperties),nextPageToken"), token);
+      const stagedVideos = new Map<string, any>((driveData.files || []).filter((f: any) => String(f.mimeType || "").startsWith("video/")).map((f: any) => [f.id, f]));
+      const existingIds = new Set(rows.slice(1).map((r) => String(r[idx.id] || "").trim()).filter(Boolean));
+      const platformByFile = new Map<string, Set<string>>();
+      for (const row of rows.slice(1)) {
+        if (!String(row[idx.type] || "").toUpperCase().includes("VIDEO")) continue;
+        const platform = canonicalPlatform(row[idx.platform]);
+        for (const id of rowFileIds(row)) {
+          if (!stagedVideos.has(id)) continue;
+          const set = platformByFile.get(id) || new Set<string>(); set.add(platform); platformByFile.set(id, set);
+        }
+      }
+      const additions: string[][] = [];
+      const planned = new Set<string>();
+      for (let i = 1; i < rows.length; i++) {
+        const row = rows[i] || [];
+        if (!String(row[idx.type] || "").toUpperCase().includes("VIDEO")) continue;
+        const sourceId = String(row[idx.id] || "").trim();
+        if (!sourceId) continue;
+        for (const fileId of rowFileIds(row)) {
+          const file = stagedVideos.get(fileId);
+          if (!file) continue;
+          for (const platform of ["YouTube", "Instagram"]) {
+            const present = rows.slice(1).some((candidate) =>
+              String(candidate[idx.type] || "").toUpperCase().includes("VIDEO") &&
+              canonicalPlatform(candidate[idx.platform]) === platform && rowFileIds(candidate).includes(fileId));
+            const key = platform + ":" + fileId;
+            if (present || planned.has(key)) continue;
+            const suffix = platform === "YouTube" ? "YOUTUBE" : "INSTAGRAM";
+            let newId = sourceId + "-" + suffix;
+            if (existingIds.has(newId)) newId = sourceId + "-" + suffix + "-" + fileId.slice(0, 8);
+            if (existingIds.has(newId)) throw new Error("Cannot safely create unique " + platform + " review ID for source " + sourceId + ".");
+            existingIds.add(newId); planned.add(key);
+            const link = row[idx.link] || file.webViewLink || "https://drive.google.com/file/d/" + fileId + "/view";
+            const values = Array(Math.max(headers.length, 13)).fill("");
+            values[idx.id] = newId; values[idx.platform] = platform; values[idx.title] = row[idx.title] || file.name;
+            values[idx.caption] = row[idx.caption] || ""; values[idx.hashtags] = row[idx.hashtags] || "";
+            values[idx.date] = row[idx.date] || ""; values[idx.time] = row[idx.time] || "";
+            values[idx.type] = "Video"; values[idx.link] = link; values[idx.status] = "DRAFT";
+            values[idx.files] = fileId; values[idx.week] = row[idx.week] || "";
+            values[idx.rejectionReason] = "";
+            additions.push(values);
+          }
+        }
+      }
+      if (additions.length) {
+        await gapi("https://sheets.googleapis.com/v4/spreadsheets/" + enc(spreadsheetId) +
+          "/values/Posts!A:M:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS", token, "POST", { values: additions });
+      }
+      return reply({ ok: true, created_review_records: additions.length,
+        existing_video_files: stagedVideos.size,
+        message: additions.length ? "Created separate YouTube and Instagram review rows for existing staged master videos. No video files were created, moved, or published." :
+          "Existing staged videos already have YouTube and Instagram review records. No changes were necessary." });
+    }
     if (action === "list") {
       const driveData = await gapi("https://www.googleapis.com/drive/v3/files?q=" + enc("'" + stagingId + "' in parents and trashed=false") +
         "&pageSize=1000&orderBy=createdTime desc&fields=" + enc("files(id,name,mimeType,size,createdTime,modifiedTime,webViewLink,thumbnailLink,appProperties),nextPageToken"), token);
+      const platformByFile = new Map<string, Set<string>>();
+      for (const row of rows.slice(1)) {
+        if (!String(row[idx.type] || "").toUpperCase().includes("VIDEO")) continue;
+        for (const id of rowFileIds(row)) {
+          const set = platformByFile.get(id) || new Set<string>(); set.add(canonicalPlatform(row[idx.platform])); platformByFile.set(id, set);
+        }
+      }
+      const fullySharedVideoIds = new Set(Array.from(platformByFile.entries())
+        .filter(([, platforms]) => platforms.has("YouTube") && platforms.has("Instagram")).map(([id]) => id));
       const posts = new Map<string, any>();
       for (let n = 1; n < rows.length; n++) {
         const row = rows[n] || [];
         const postId = row[idx.id] || "";
         if (!postId) continue;
-        const ids = String(row[idx.files] || "").split(",").map((x) => x.trim()).filter(Boolean);
-        const primary = extractId(row[idx.link] || "");
-        if (primary && !ids.includes(primary)) ids.push(primary);
+        const ids = rowFileIds(row);
+        const platform = canonicalPlatform(row[idx.platform]);
+        const isVideo = String(row[idx.type] || "").toUpperCase().includes("VIDEO");
+        if (isVideo && platform !== "YouTube" && platform !== "Instagram" && ids.some((id) => fullySharedVideoIds.has(id))) continue;
         posts.set(postId, {
-          post_id: postId, platform: row[idx.platform] || "", title: row[idx.title] || "",
+          post_id: postId, platform, title: row[idx.title] || "",
           caption: row[idx.caption] || "", hashtags: row[idx.hashtags] || "",
           schedule_date: row[idx.date] || "", schedule_time: row[idx.time] || "",
           media_type: row[idx.type] || "", status: row[idx.status] || "DRAFT",
+          week_id: row[idx.week] || "", rejection_reason: row[idx.rejectionReason] || "",
           sheet_row: n + 1, file_ids: ids, media: [],
         });
       }
-      const byId = new Map<string, any>();
-      for (const p of posts.values()) for (const id of p.file_ids) byId.set(id, p);
+      const byId = new Map<string, any[]>();
+      for (const p of posts.values()) for (const id of p.file_ids) {
+        const matches = byId.get(id) || []; matches.push(p); byId.set(id, matches);
+      }
       for (const file of driveData.files || []) {
-        const p = byId.get(file.id);
+        const matches = byId.get(file.id) || [];
         const props = file.appProperties || {};
-        const target = p || (props.post_id ? posts.get(props.post_id) : null);
+        const targets = matches.length ? matches : [props.post_id ? posts.get(props.post_id) : null];
+        for (const target of targets) {
         const item = {
           file_id: file.id, name: file.name, mime_type: file.mimeType, size: file.size || "",
           created_time: file.createdTime || "", web_view_link: file.webViewLink || "https://drive.google.com/file/d/" + file.id + "/view",
@@ -150,6 +241,7 @@ Deno.serve(async (req) => {
         };
         if (target) { target.media.push(item); target.file_ids = Array.from(new Set([...target.file_ids, file.id])); }
         else posts.set("orphan:" + file.id, { post_id: "orphan:" + file.id, platform: "", title: file.name, caption: "", status: "UNLINKED", media: [item], file_ids: [file.id], sheet_row: 0 });
+        }
       }
       return reply({ folder: folder.name, count: posts.size, posts: Array.from(posts.values()), items: Array.from(posts.values()).flatMap((p) => p.media), note: "Only assets in the review staging folder are shown. Unlinked assets are read-only." });
     }
@@ -188,7 +280,16 @@ Deno.serve(async (req) => {
       if (action === "approve" ? (!parents.includes(stagingId) && !parents.includes(destination)) : !parents.includes(stagingId))
         throw new Error("Safety check stopped: " + file.name + " is outside the permitted review/queue folders.");
       const ownerPost = file.appProperties?.post_id;
-      if (ownerPost && ownerPost !== postId) throw new Error("Safety check stopped: " + file.name + " belongs to a different post.");
+      if (ownerPost && ownerPost !== postId) {
+        const ownerRow = rows.find((candidate, i) => i > 0 && String(candidate[idx.id] || "").trim() === ownerPost);
+        const ownerIds = String(ownerRow?.[idx.files] || "").split(",").map((x) => x.trim()).filter(Boolean);
+        const ownerPrimary = extractId(ownerRow?.[idx.link] || "");
+        const bothVideoPlacements = String(row[idx.type] || "").toUpperCase().includes("VIDEO") &&
+          String(ownerRow?.[idx.type] || "").toUpperCase().includes("VIDEO");
+        const explicitlyShared = ownerIds.includes(id) || ownerPrimary === id;
+        if (!bothVideoPlacements || !explicitlyShared)
+          throw new Error("Safety check stopped: " + file.name + " belongs to a different post and is not a verified shared-video asset.");
+      }
       files.push(file);
     }
     if (!files.length && action === "reject") {
@@ -198,19 +299,29 @@ Deno.serve(async (req) => {
     if (!files.length) return reply({ error: "No active associated files remain. Sheet status was not changed." }, 409);
     if (action === "approve") {
       const path = targetPath(row[idx.platform] || "", row[idx.type] || "");
+      const copied = [];
       for (const file of files) {
+        const existing = await findPlatformCopy(token, destination, postId, file.id);
+        if (existing.length > 1) throw new Error("Duplicate platform copies already exist for " + file.name + "; manual review required.");
+        if (existing.length === 1) { copied.push(existing[0]); continue; }
         if ((file.parents || []).includes(stagingId)) {
-          await gapi("https://www.googleapis.com/drive/v3/files/" + enc(file.id) + "?addParents=" + enc(destination) + "&removeParents=" + enc(stagingId) + "&fields=id,parents",
-            token, "PATCH", {});
+          const created = await gapi("https://www.googleapis.com/drive/v3/files/" + enc(file.id) + "/copy?fields=id,name,parents,webViewLink",
+            token, "POST", { name: file.name, parents: [destination], appProperties: { post_id: postId, platform: String(row[idx.platform] || "").toUpperCase(), source_file_id: file.id } });
+          copied.push(created);
         }
       }
       try {
         await updateStatus(token, spreadsheetId, rowIndex + 1, "APPROVED", idx.status);
       } catch (e) {
-        return reply({ ok: false, post_id: postId, status: "APPROVAL_SYNC_PENDING", moved_file_ids: files.map((f) => f.id), error: String(e), message: "Assets moved to the publishing queue, but the sheet status update failed. Retry approval to synchronize." }, 502);
+        return reply({ ok: false, post_id: postId, status: "APPROVAL_SYNC_PENDING", copied_file_ids: copied.map((f) => f.id), error: String(e), message: "Assets moved to the publishing queue, but the sheet status update failed. Retry approval to synchronize." }, 502);
       }
-      return reply({ ok: true, post_id: postId, status: "APPROVED", moved_file_ids: files.map((f) => f.id), destination: path.join("/"), message: "Approved and moved to " + path.join("/") + "." });
+      return reply({ ok: true, post_id: postId, status: "APPROVED", source_file_ids: files.map((f) => f.id), copied_file_ids: copied.map((f) => f.id), destination: path.join("/"), message: "Approved; platform-specific publishing copy created in " + path.join("/") + ". The master review asset remains available for other platform approvals." });
     } else {
+      const isSharedVideo = String(row[idx.type] || "").toUpperCase().includes("VIDEO");
+      if (isSharedVideo) {
+        await updateStatus(token, spreadsheetId, rowIndex + 1, "REJECTED", idx.status);
+        return reply({ ok: true, post_id: postId, status: "REJECTED", retained_master_file_ids: files.map((f) => f.id), message: "This platform placement was rejected. The shared master video remains in staging for the other platform review." });
+      }
       const failures = [];
       for (const file of files) {
         try { await gapi("https://www.googleapis.com/drive/v3/files/" + enc(file.id), token, "PATCH", { trashed: true }); }
