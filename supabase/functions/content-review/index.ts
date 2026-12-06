@@ -132,12 +132,15 @@ Deno.serve(async (req) => {
           sheet_row: n + 1, file_ids: ids, media: [],
         });
       }
-      const byId = new Map<string, any>();
-      for (const p of posts.values()) for (const id of p.file_ids) byId.set(id, p);
+      const byId = new Map<string, any[]>();
+      for (const p of posts.values()) for (const id of p.file_ids) {
+        const matches = byId.get(id) || []; matches.push(p); byId.set(id, matches);
+      }
       for (const file of driveData.files || []) {
-        const p = byId.get(file.id);
+        const matches = byId.get(file.id) || [];
         const props = file.appProperties || {};
-        const target = p || (props.post_id ? posts.get(props.post_id) : null);
+        const targets = matches.length ? matches : [props.post_id ? posts.get(props.post_id) : null];
+        for (const target of targets) {
         const item = {
           file_id: file.id, name: file.name, mime_type: file.mimeType, size: file.size || "",
           created_time: file.createdTime || "", web_view_link: file.webViewLink || "https://drive.google.com/file/d/" + file.id + "/view",
@@ -150,6 +153,7 @@ Deno.serve(async (req) => {
         };
         if (target) { target.media.push(item); target.file_ids = Array.from(new Set([...target.file_ids, file.id])); }
         else posts.set("orphan:" + file.id, { post_id: "orphan:" + file.id, platform: "", title: file.name, caption: "", status: "UNLINKED", media: [item], file_ids: [file.id], sheet_row: 0 });
+        }
       }
       return reply({ folder: folder.name, count: posts.size, posts: Array.from(posts.values()), items: Array.from(posts.values()).flatMap((p) => p.media), note: "Only assets in the review staging folder are shown. Unlinked assets are read-only." });
     }
@@ -188,7 +192,7 @@ Deno.serve(async (req) => {
       if (action === "approve" ? (!parents.includes(stagingId) && !parents.includes(destination)) : !parents.includes(stagingId))
         throw new Error("Safety check stopped: " + file.name + " is outside the permitted review/queue folders.");
       const ownerPost = file.appProperties?.post_id;
-      if (ownerPost && ownerPost !== postId) throw new Error("Safety check stopped: " + file.name + " belongs to a different post.");
+      if (ownerPost && ownerPost !== postId && !String(row[idx.type] || "").toUpperCase().includes("VIDEO")) throw new Error("Safety check stopped: " + file.name + " belongs to a different post.");
       files.push(file);
     }
     if (!files.length && action === "reject") {
@@ -200,8 +204,8 @@ Deno.serve(async (req) => {
       const path = targetPath(row[idx.platform] || "", row[idx.type] || "");
       for (const file of files) {
         if ((file.parents || []).includes(stagingId)) {
-          await gapi("https://www.googleapis.com/drive/v3/files/" + enc(file.id) + "?addParents=" + enc(destination) + "&removeParents=" + enc(stagingId) + "&fields=id,parents",
-            token, "PATCH", {});
+          await gapi("https://www.googleapis.com/drive/v3/files/" + enc(file.id) + "/copy?fields=id,name,parents,webViewLink",
+            token, "POST", { name: file.name, parents: [destination], appProperties: { post_id: postId, platform: String(row[idx.platform] || "").toUpperCase(), source_file_id: file.id } });
         }
       }
       try {
@@ -209,7 +213,7 @@ Deno.serve(async (req) => {
       } catch (e) {
         return reply({ ok: false, post_id: postId, status: "APPROVAL_SYNC_PENDING", moved_file_ids: files.map((f) => f.id), error: String(e), message: "Assets moved to the publishing queue, but the sheet status update failed. Retry approval to synchronize." }, 502);
       }
-      return reply({ ok: true, post_id: postId, status: "APPROVED", moved_file_ids: files.map((f) => f.id), destination: path.join("/"), message: "Approved and moved to " + path.join("/") + "." });
+      return reply({ ok: true, post_id: postId, status: "APPROVED", source_file_ids: files.map((f) => f.id), destination: path.join("/"), message: "Approved; platform-specific publishing copy created in " + path.join("/") + ". The master review asset remains available for other platform approvals." });
     } else {
       const failures = [];
       for (const file of files) {
