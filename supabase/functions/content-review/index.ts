@@ -77,7 +77,7 @@ async function findPlatformCopy(token: string, destination: string, postId: stri
   return data.files || [];
 }
 async function getSheet(token: string, spreadsheetId: string) {
-  return await gapi("https://sheets.googleapis.com/v4/spreadsheets/" + enc(spreadsheetId) + "/values/Posts!A1:K", token);
+  return await gapi("https://sheets.googleapis.com/v4/spreadsheets/" + enc(spreadsheetId) + "/values/Posts!A1:M", token);
 }
 async function updateStatus(token: string, spreadsheetId: string, rowNumber: number, status: string, columnIndex: number) {
   let n = columnIndex + 1, col = "";
@@ -117,23 +117,106 @@ Deno.serve(async (req) => {
       time: getCol(headers, "Schedule Time", 6), type: getCol(headers, "Media Type", 7),
       link: getCol(headers, "Drive Media Link", 8), status: getCol(headers, "Status", 9),
       files: getCol(headers, "Media File IDs", 10),
+      week: getCol(headers, "Week ID", 11), rejectionReason: getCol(headers, "Rejection Reason", 12),
     };
+    const canonicalPlatform = (value: string) => {
+      const s = String(value || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "");
+      if (s === "yt" || s === "ytshorts" || s.startsWith("youtube")) return "YouTube";
+      if (s === "ig" || s === "reels" || s.startsWith("igreel") || s.startsWith("instagram")) return "Instagram";
+      if (s === "fb" || s.startsWith("facebook")) return "Facebook";
+      if (s === "li" || s.startsWith("linkedin")) return "LinkedIn";
+      return String(value || "").trim();
+    };
+    const rowFileIds = (row: string[]) => {
+      const ids = String(row[idx.files] || "").split(",").map((x) => x.trim()).filter(Boolean);
+      const primary = extractId(row[idx.link] || "");
+      if (primary && !ids.includes(primary)) ids.push(primary);
+      return ids;
+    };
+    if (action === "repair_shared_video_placements") {
+      if (profile.role !== "super_admin") return reply({ error: "Only the Super Admin can register shared-video placements." }, 403);
+      const driveData = await gapi("https://www.googleapis.com/drive/v3/files?q=" + enc("'" + stagingId + "' in parents and trashed=false") +
+        "&pageSize=1000&fields=" + enc("files(id,name,mimeType,webViewLink,appProperties),nextPageToken"), token);
+      const stagedVideos = new Map<string, any>((driveData.files || []).filter((f: any) => String(f.mimeType || "").startsWith("video/")).map((f: any) => [f.id, f]));
+      const existingIds = new Set(rows.slice(1).map((r) => String(r[idx.id] || "").trim()).filter(Boolean));
+      const platformByFile = new Map<string, Set<string>>();
+      for (const row of rows.slice(1)) {
+        if (!String(row[idx.type] || "").toUpperCase().includes("VIDEO")) continue;
+        const platform = canonicalPlatform(row[idx.platform]);
+        for (const id of rowFileIds(row)) {
+          if (!stagedVideos.has(id)) continue;
+          const set = platformByFile.get(id) || new Set<string>(); set.add(platform); platformByFile.set(id, set);
+        }
+      }
+      const additions: string[][] = [];
+      const planned = new Set<string>();
+      for (let i = 1; i < rows.length; i++) {
+        const row = rows[i] || [];
+        if (!String(row[idx.type] || "").toUpperCase().includes("VIDEO")) continue;
+        const sourceId = String(row[idx.id] || "").trim();
+        if (!sourceId) continue;
+        for (const fileId of rowFileIds(row)) {
+          const file = stagedVideos.get(fileId);
+          if (!file) continue;
+          for (const platform of ["YouTube", "Instagram"]) {
+            const present = rows.slice(1).some((candidate) =>
+              String(candidate[idx.type] || "").toUpperCase().includes("VIDEO") &&
+              canonicalPlatform(candidate[idx.platform]) === platform && rowFileIds(candidate).includes(fileId));
+            const key = platform + ":" + fileId;
+            if (present || planned.has(key)) continue;
+            const suffix = platform === "YouTube" ? "YOUTUBE" : "INSTAGRAM";
+            let newId = sourceId + "-" + suffix;
+            if (existingIds.has(newId)) newId = sourceId + "-" + suffix + "-" + fileId.slice(0, 8);
+            if (existingIds.has(newId)) throw new Error("Cannot safely create unique " + platform + " review ID for source " + sourceId + ".");
+            existingIds.add(newId); planned.add(key);
+            const link = row[idx.link] || file.webViewLink || "https://drive.google.com/file/d/" + fileId + "/view";
+            const values = Array(Math.max(headers.length, 13)).fill("");
+            values[idx.id] = newId; values[idx.platform] = platform; values[idx.title] = row[idx.title] || file.name;
+            values[idx.caption] = row[idx.caption] || ""; values[idx.hashtags] = row[idx.hashtags] || "";
+            values[idx.date] = row[idx.date] || ""; values[idx.time] = row[idx.time] || "";
+            values[idx.type] = "Video"; values[idx.link] = link; values[idx.status] = "DRAFT";
+            values[idx.files] = fileId; values[idx.week] = row[idx.week] || "";
+            values[idx.rejectionReason] = "";
+            additions.push(values);
+          }
+        }
+      }
+      if (additions.length) {
+        await gapi("https://sheets.googleapis.com/v4/spreadsheets/" + enc(spreadsheetId) +
+          "/values/Posts!A:M:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS", token, "POST", { values: additions });
+      }
+      return reply({ ok: true, created_review_records: additions.length,
+        existing_video_files: stagedVideos.size,
+        message: additions.length ? "Created separate YouTube and Instagram review rows for existing staged master videos. No video files were created, moved, or published." :
+          "Existing staged videos already have YouTube and Instagram review records. No changes were necessary." });
+    }
     if (action === "list") {
       const driveData = await gapi("https://www.googleapis.com/drive/v3/files?q=" + enc("'" + stagingId + "' in parents and trashed=false") +
         "&pageSize=1000&orderBy=createdTime desc&fields=" + enc("files(id,name,mimeType,size,createdTime,modifiedTime,webViewLink,thumbnailLink,appProperties),nextPageToken"), token);
+      const platformByFile = new Map<string, Set<string>>();
+      for (const row of rows.slice(1)) {
+        if (!String(row[idx.type] || "").toUpperCase().includes("VIDEO")) continue;
+        for (const id of rowFileIds(row)) {
+          const set = platformByFile.get(id) || new Set<string>(); set.add(canonicalPlatform(row[idx.platform])); platformByFile.set(id, set);
+        }
+      }
+      const fullySharedVideoIds = new Set(Array.from(platformByFile.entries())
+        .filter(([, platforms]) => platforms.has("YouTube") && platforms.has("Instagram")).map(([id]) => id));
       const posts = new Map<string, any>();
       for (let n = 1; n < rows.length; n++) {
         const row = rows[n] || [];
         const postId = row[idx.id] || "";
         if (!postId) continue;
-        const ids = String(row[idx.files] || "").split(",").map((x) => x.trim()).filter(Boolean);
-        const primary = extractId(row[idx.link] || "");
-        if (primary && !ids.includes(primary)) ids.push(primary);
+        const ids = rowFileIds(row);
+        const platform = canonicalPlatform(row[idx.platform]);
+        const isVideo = String(row[idx.type] || "").toUpperCase().includes("VIDEO");
+        if (isVideo && platform !== "YouTube" && platform !== "Instagram" && ids.some((id) => fullySharedVideoIds.has(id))) continue;
         posts.set(postId, {
-          post_id: postId, platform: row[idx.platform] || "", title: row[idx.title] || "",
+          post_id: postId, platform, title: row[idx.title] || "",
           caption: row[idx.caption] || "", hashtags: row[idx.hashtags] || "",
           schedule_date: row[idx.date] || "", schedule_time: row[idx.time] || "",
           media_type: row[idx.type] || "", status: row[idx.status] || "DRAFT",
+          week_id: row[idx.week] || "", rejection_reason: row[idx.rejectionReason] || "",
           sheet_row: n + 1, file_ids: ids, media: [],
         });
       }
