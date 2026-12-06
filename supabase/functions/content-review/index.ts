@@ -197,7 +197,16 @@ Deno.serve(async (req) => {
       if (action === "approve" ? (!parents.includes(stagingId) && !parents.includes(destination)) : !parents.includes(stagingId))
         throw new Error("Safety check stopped: " + file.name + " is outside the permitted review/queue folders.");
       const ownerPost = file.appProperties?.post_id;
-      if (ownerPost && ownerPost !== postId && !String(row[idx.type] || "").toUpperCase().includes("VIDEO")) throw new Error("Safety check stopped: " + file.name + " belongs to a different post.");
+      if (ownerPost && ownerPost !== postId) {
+        const ownerRow = rows.find((candidate, i) => i > 0 && String(candidate[idx.id] || "").trim() === ownerPost);
+        const ownerIds = String(ownerRow?.[idx.files] || "").split(",").map((x) => x.trim()).filter(Boolean);
+        const ownerPrimary = extractId(ownerRow?.[idx.link] || "");
+        const bothVideoPlacements = String(row[idx.type] || "").toUpperCase().includes("VIDEO") &&
+          String(ownerRow?.[idx.type] || "").toUpperCase().includes("VIDEO");
+        const explicitlyShared = ownerIds.includes(id) || ownerPrimary === id;
+        if (!bothVideoPlacements || !explicitlyShared)
+          throw new Error("Safety check stopped: " + file.name + " belongs to a different post and is not a verified shared-video asset.");
+      }
       files.push(file);
     }
     if (!files.length && action === "reject") {
