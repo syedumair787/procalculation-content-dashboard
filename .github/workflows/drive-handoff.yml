@@ -19,15 +19,11 @@ jobs:
   transfer-to-review-staging:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out current main
-        uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 1
-
-      - name: Send new handoff manifests to Supabase
+      - name: Send committed handoff manifests to Supabase
         env:
           HANDOFF_URL: https://ntvnnlrmwibbsloiygnn.supabase.co/functions/v1/github-drive-handoff
+          REPOSITORY: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
         shell: bash
         run: |
           set -euo pipefail
@@ -40,16 +36,19 @@ jobs:
           mapfile -t files < <(jq -r '.commits[]? | (.added[]?, .modified[]?)' "$GITHUB_EVENT_PATH" | sort -u)
           for file in "${files[@]}"; do
             [[ "$file" == handoff/inbox/*.json ]] || continue
-            [ -f "$file" ] || { echo "Skipping missing manifest $file"; continue; }
+            tmp="$(mktemp)"
+            raw_url="https://raw.githubusercontent.com/${REPOSITORY}/${COMMIT_SHA}/${file}"
+            echo "Fetching committed manifest $file"
+            curl --fail --silent --show-error "$raw_url" -o "$tmp"
             echo "Sending $file to secure Supabase intake"
             response_file="$(mktemp)"
             status="$(curl --silent --show-error --output "$response_file" --write-out '%{http_code}' \
               -X POST "$HANDOFF_URL" -H "Authorization: Bearer $oidc_token" \
-              -H "Content-Type: application/json" --data-binary "@$file")"
+              -H "Content-Type: application/json" --data-binary "@$tmp")"
             cat "$response_file"
+            rm -f "$tmp" "$response_file"
             if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
               echo "Supabase intake failed with HTTP $status"
               exit 1
             fi
-            rm -f "$response_file"
           done
