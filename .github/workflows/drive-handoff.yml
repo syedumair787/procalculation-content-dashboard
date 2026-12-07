@@ -13,7 +13,7 @@ permissions:
 
 concurrency:
   group: procalculation-drive-handoff
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   transfer-to-review-staging:
@@ -32,7 +32,6 @@ jobs:
             "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=procalculation-social-handoff")"
           oidc_token="$(printf '%s' "$token_response" | jq -r '.value')"
           test -n "$oidc_token" && test "$oidc_token" != "null"
-
           mapfile -t files < <(jq -r '.commits[]? | (.added[]?, .modified[]?)' "$GITHUB_EVENT_PATH" | sort -u)
           for file in "${files[@]}"; do
             [[ "$file" == handoff/inbox/*.json ]] || continue
@@ -40,7 +39,6 @@ jobs:
             raw_url="https://raw.githubusercontent.com/${REPOSITORY}/${COMMIT_SHA}/${file}"
             echo "Fetching committed manifest $file"
             curl --fail --silent --show-error "$raw_url" -o "$tmp"
-            echo "Sending $file to secure Supabase intake"
             response_file="$(mktemp)"
             status="$(curl --silent --show-error --output "$response_file" --write-out '%{http_code}' \
               -X POST "$HANDOFF_URL" -H "Authorization: Bearer $oidc_token" \
