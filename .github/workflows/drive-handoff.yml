@@ -19,16 +19,14 @@ jobs:
   transfer-to-review-staging:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository history
+      - name: Check out current main
         uses: actions/checkout@v4
         with:
           ref: main
-          fetch-depth: 0
+          fetch-depth: 1
 
       - name: Send new handoff manifests to Supabase
         env:
-          BEFORE_SHA: ${{ github.event.before }}
-          HEAD_SHA: ${{ github.sha }}
           HANDOFF_URL: https://ntvnnlrmwibbsloiygnn.supabase.co/functions/v1/github-drive-handoff
         shell: bash
         run: |
@@ -38,12 +36,11 @@ jobs:
             "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=procalculation-social-handoff")"
           oidc_token="$(printf '%s' "$token_response" | jq -r '.value')"
           test -n "$oidc_token" && test "$oidc_token" != "null"
-          while IFS= read -r file; do
-            [ -n "$file" ] || continue
-            if ! git cat-file -e "${HEAD_SHA}:${file}" 2>/dev/null; then
-              echo "Skipping deleted manifest: $file"
-              continue
-            fi
+
+          mapfile -t files < <(jq -r '.commits[]? | (.added[]?, .modified[]?)' "$GITHUB_EVENT_PATH" | sort -u)
+          for file in "${files[@]}"; do
+            [[ "$file" == handoff/inbox/*.json ]] || continue
+            [ -f "$file" ] || { echo "Skipping missing manifest $file"; continue; }
             echo "Sending $file to secure Supabase intake"
             response_file="$(mktemp)"
             status="$(curl --silent --show-error --output "$response_file" --write-out '%{http_code}' \
@@ -55,4 +52,4 @@ jobs:
               exit 1
             fi
             rm -f "$response_file"
-          done < <(git diff --name-only "$BEFORE_SHA" "$HEAD_SHA" -- 'handoff/inbox/*.json')
+          done
