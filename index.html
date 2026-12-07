@@ -90,6 +90,41 @@ async function previewRetention(){if(!currentProfile||currentProfile.role!=='sup
 async function repairSharedVideos(){if(!currentProfile||currentProfile.role!=='super_admin')return;reviewMessage.textContent='Checking existing staged videos and registering missing platform review rows…';try{const {data,error}=await sb.functions.invoke('content-review',{body:{action:'repair_shared_video_placements'}});if(error)throw error;if(!data?.ok)throw new Error(data?.error||'Could not register existing video placements');reviewMessage.textContent=data.message||('Created '+(data.created_review_records||0)+' platform review records.');await loadReviewPosts()}catch(err){reviewMessage.textContent='Shared-video repair failed: '+(err.message||String(err))}finally{}}
 async function createTestPost(){if(!currentProfile||currentProfile.role!=='super_admin')return;if(!confirm('Create one clearly labelled SYSTEM TEST post and sample PNG in Google Drive review staging and add its row to the Posts sheet?'))return;reviewMessage.textContent='Creating test post and media in Google Drive…';try{const {data,error}=await sb.functions.invoke('content-review',{body:{action:'create_test'}});if(error)throw error;if(!data?.ok)throw new Error(data?.error||'Test post creation failed');reviewMessage.textContent=data.message||'Test post created.';await loadReviewPosts()}catch(err){reviewMessage.textContent='Test creation failed: '+(err.message||String(err))}}
 async function reviewAction(postId,action){if(!currentProfile||!['member','super_admin'].includes(currentProfile.role))return;const approve=action==='approve';let rejectionReason='';if(!approve){rejectionReason=window.prompt('Please explain why this post/video is rejected. This reason will be saved for the replacement revision:','');if(rejectionReason===null)return;rejectionReason=rejectionReason.trim();if(rejectionReason.length<5){reviewMessage.textContent='Please provide a rejection reason of at least 5 characters.';return}if(rejectionReason.length>1000){reviewMessage.textContent='Rejection reason must be 1,000 characters or fewer.';return}}const prompt=approve?'Approve this complete post package and move its associated media into the platform publishing queue?':'Reject this post package, save the reason and move only its staged media to Google Drive trash? A replacement can then be prepared using the saved feedback.';if(!confirm(prompt))return;reviewMessage.textContent=approve?'Approving post and moving media…':'Saving rejection reason and rejecting staged media…';try{const {data,error}=await sb.functions.invoke('content-review',{body:{action,post_id:postId,rejection_reason:rejectionReason}});if(error)throw error;if(!data?.ok)throw new Error(data?.error||data?.message||'The review action did not complete.');reviewMessage.textContent=data.message||('Post '+data.status.toLowerCase()+'.');await loadReviewPosts()}catch(err){reviewMessage.textContent='Action failed: '+(err.message||String(err))}}
+
+document.getElementById('loginForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const button=loginForm.querySelector('button[type="submit"]');
+ button.disabled=true;button.textContent='Signing in…';authMessage.textContent='Checking your account…';
+ try{
+  const email=loginEmail.value.trim().toLowerCase();
+  const password=loginPassword.value;
+  const {data,error}=await sb.auth.signInWithPassword({email,password});
+  if(error)throw error;
+  if(!data?.user)throw new Error('Authentication returned no user. Please try again.');
+  await checkAccess();
+  if(!currentProfile)throw new Error(authMessage.textContent||'Your account could not be verified for dashboard access.');
+ }catch(err){
+  authMessage.textContent='Sign-in failed: '+(err.message||String(err));
+ }finally{
+  button.disabled=false;button.textContent='Sign in';
+ }
+});
+document.getElementById('resetPasswordForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const button=resetPasswordForm.querySelector('button[type="submit"]');
+ if(newPassword.value!==confirmNewPassword.value){authMessage.textContent='The passwords do not match.';return}
+ button.disabled=true;button.textContent='Saving…';
+ try{
+  const {error}=await sb.auth.updateUser({password:newPassword.value});
+  if(error)throw error;
+  recoveryMode=false;
+  history.replaceState({},document.title,SUPABASE_REDIRECT_URL);
+  authMessage.textContent='Password updated. You can now sign in with your new password.';
+  resetPasswordForm.reset();showAuth('login');
+ }catch(err){authMessage.textContent='Password update failed: '+(err.message||String(err))}
+ finally{button.disabled=false;button.textContent='Save new password'}
+});
+
 async function logout(){await sb.auth.signOut();currentProfile=null;updateUI();showAuth('login')}
 sb.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){currentProfile=null;updateUI()}if(event==='PASSWORD_RECOVERY'){showRecoveryForm()}if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED')setTimeout(checkAccess,0)});
 (async()=>{if(recoveryMode)showRecoveryForm();await checkAccess()})();
