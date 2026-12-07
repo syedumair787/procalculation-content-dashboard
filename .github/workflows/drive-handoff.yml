@@ -1,0 +1,61 @@
+name: ProCalculation Drive Handoff
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "handoff/inbox/*.json"
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: procalculation-drive-handoff
+  cancel-in-progress: false
+
+jobs:
+  transfer-to-review-staging:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out committed handoff files
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Send new handoff manifests to Supabase
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+          HANDOFF_URL: https://ntvnnlrmwibbsloiygnn.supabase.co/functions/v1/github-drive-handoff
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          token_response="$(curl --fail --silent --show-error \
+            -H "Authorization: Bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=procalculation-social-handoff")"
+          oidc_token="$(printf '%s' "$token_response" | jq -r '.value')"
+          test -n "$oidc_token" && test "$oidc_token" != "null"
+
+          while IFS= read -r file; do
+            [ -n "$file" ] || continue
+            if ! git cat-file -e "${HEAD_SHA}:${file}" 2>/dev/null; then
+              echo "Skipping deleted manifest: $file"
+              continue
+            fi
+            echo "Sending $file to secure Supabase intake"
+            response_file="$(mktemp)"
+            status="$(curl --silent --show-error --output "$response_file" --write-out '%{http_code}' \
+              -X POST "$HANDOFF_URL" \
+              -H "Authorization: Bearer $oidc_token" \
+              -H "Content-Type: application/json" \
+              --data-binary "@$file")"
+            cat "$response_file"
+            if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
+              echo "Supabase intake failed with HTTP $status"
+              exit 1
+            fi
+            rm -f "$response_file"
+          done < <(git diff --name-only "$BEFORE_SHA" "$HEAD_SHA" -- 'handoff/inbox/*.json')
