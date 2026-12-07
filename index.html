@@ -55,8 +55,9 @@ async function testGoogleConnection(){
    ['Drive staging folder',checks.drive_folder_read],
    ['Google Sheets',checks.google_sheets_read]
   ];
-  output.textContent='Google connection test results\\n'+rows.map(([name,result])=>name+': '+(result===true?'PASS':result===false?'FAILED':'NOT REPORTED')).join('\\n')+'\\n\\n'+(data.message||data.error||'Read-only test completed.')+(data.folder_name?'\\nFolder: '+data.folder_name:'')+(data.spreadsheet_id?'\\nSpreadsheet ID: '+data.spreadsheet_id:'');
-  if(rows.every(([,v])=>v===true))output.textContent='SUCCESS — all four checks passed.\\n'+output.textContent;
+  const passed=v=>v===true||v==='authenticated'||v==='success';
+  output.textContent='Google connection test results\\n'+rows.map(([name,result])=>name+': '+(passed(result)?'PASS':result===false?'FAILED':'NOT REPORTED')).join('\\n')+'\\n\\n'+(data.message||data.error||'Read-only test completed.')+(data.staging_folder?.name?'\\nFolder: '+data.staging_folder.name:'')+(data.spreadsheet?.id?'\\nSpreadsheet ID: '+data.spreadsheet.id:'')+(data.spreadsheet?.posts_header_cells!=null?'\\nPosts header cells: '+data.spreadsheet.posts_header_cells:'');
+  if(data.ok&&rows.every(([,v])=>passed(v)))output.textContent='SUCCESS — all four checks passed.\\n'+output.textContent;
  }catch(err){
   output.textContent='Connection test could not complete: '+(err.message||String(err))+'\\nNo content or Drive files were changed.';
  }finally{button.disabled=false;button.textContent='Test Google Drive Connection'}
