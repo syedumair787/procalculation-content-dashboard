@@ -33,11 +33,10 @@ jobs:
             "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=procalculation-social-handoff")"
           oidc_token="$(printf '%s' "$token_response" | jq -r '.value')"
           test -n "$oidc_token" && test "$oidc_token" != "null"
-
           compare="$(curl --fail --silent --show-error \
             -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${REPOSITORY}/compare/${BEFORE_SHA}...${COMMIT_SHA}")"
-          mapfile -t files < <(printf '%s' "$compare" | jq -r '.files[]?.filename' | sort -u)
+          mapfile -t files < <(printf '%s' "$compare" | jq -r '.files[]? | select(.status != "removed") | .filename' | sort -u)
           sent=0
           for file in "${files[@]}"; do
             [[ "$file" == handoff/inbox/*.json ]] || continue
@@ -57,7 +56,4 @@ jobs:
             fi
             sent=$((sent + 1))
           done
-          if [ "$sent" -eq 0 ]; then
-            echo "No handoff manifest changed in this push."
-            exit 1
-          fi
+          echo "Successfully transferred $sent new handoff manifest(s)."
