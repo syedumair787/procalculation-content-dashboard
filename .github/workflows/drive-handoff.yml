@@ -24,6 +24,7 @@ jobs:
           HANDOFF_URL: https://ntvnnlrmwibbsloiygnn.supabase.co/functions/v1/github-drive-handoff
           REPOSITORY: ${{ github.repository }}
           COMMIT_SHA: ${{ github.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
         shell: bash
         run: |
           set -euo pipefail
@@ -32,7 +33,12 @@ jobs:
             "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=procalculation-social-handoff")"
           oidc_token="$(printf '%s' "$token_response" | jq -r '.value')"
           test -n "$oidc_token" && test "$oidc_token" != "null"
-          mapfile -t files < <(jq -r '.commits[]? | (.added[]?, .modified[]?)' "$GITHUB_EVENT_PATH" | sort -u)
+
+          compare="$(curl --fail --silent --show-error \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${REPOSITORY}/compare/${BEFORE_SHA}...${COMMIT_SHA}")"
+          mapfile -t files < <(printf '%s' "$compare" | jq -r '.files[]?.filename' | sort -u)
+          sent=0
           for file in "${files[@]}"; do
             [[ "$file" == handoff/inbox/*.json ]] || continue
             tmp="$(mktemp)"
@@ -49,4 +55,9 @@ jobs:
               echo "Supabase intake failed with HTTP $status"
               exit 1
             fi
+            sent=$((sent + 1))
           done
+          if [ "$sent" -eq 0 ]; then
+            echo "No handoff manifest changed in this push."
+            exit 1
+          fi
