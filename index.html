@@ -67,14 +67,14 @@ document.getElementById('stagePostForm').addEventListener('submit',async e=>{
  if(!currentProfile||currentProfile.role!=='super_admin')return;
  const file=document.getElementById('stageMedia').files[0];
  if(!file){stagePostMessage.textContent='Choose an image or video first.';return}
- const button=document.getElementById('stagePostButton');button.disabled=true;button.textContent='Uploading…';
- stagePostMessage.textContent='Uploading media to Google Drive and registering the post in Posts…';
+ const button=document.getElementById('stagePostButton');button.disabled=true;button.textContent='Sending to queue…';
+ stagePostMessage.textContent='Sending media securely to the server-side staging queue…';
  try{
   const {data:{session},error:sessionError}=await sb.auth.getSession();if(sessionError)throw sessionError;if(!session)throw new Error('Your session expired. Sign in again.');
   const form=new FormData();form.append('platform',stagePlatform.value);form.append('title',stageTitle.value.trim());form.append('caption',stageCaption.value.trim());form.append('hashtags',stageHashtags.value.trim());form.append('file',file,file.name);
-  const response=await fetch(SUPABASE_URL+'/functions/v1/stage-social-post',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,apikey:SUPABASE_PUBLISHABLE_KEY},body:form});
+  const response=await fetch(SUPABASE_URL+'/functions/v1/social-post-intake',{method:'POST',headers:{Authorization:'Bearer '+session.access_token,apikey:SUPABASE_PUBLISHABLE_KEY},body:form});
   const result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||'Upload failed');
-  stagePostMessage.textContent='SUCCESS — '+result.post_id+' uploaded to '+result.folder+'. Status: DRAFT. File: '+result.file_name+'. Refreshing review queue…';
+  stagePostMessage.textContent='SUCCESS — queued as '+result.queue_id+'. The automatic worker will upload the media to Drive and register it in Posts as DRAFT. Nothing is published.';
   stagePostForm.reset();await loadReviewPosts();
  }catch(err){stagePostMessage.textContent='Upload failed: '+(err.message||String(err))+' No post was published.'}
  finally{button.disabled=false;button.textContent='Upload to staging'}
