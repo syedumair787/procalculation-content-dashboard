@@ -19,10 +19,11 @@ jobs:
   transfer-to-review-staging:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out committed handoff files
+      - name: Check out repository history
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
+          ref: main
+          fetch-depth: 0
 
       - name: Send new handoff manifests to Supabase
         env:
@@ -32,13 +33,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-
           token_response="$(curl --fail --silent --show-error \
             -H "Authorization: Bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" \
             "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=procalculation-social-handoff")"
           oidc_token="$(printf '%s' "$token_response" | jq -r '.value')"
           test -n "$oidc_token" && test "$oidc_token" != "null"
-
           while IFS= read -r file; do
             [ -n "$file" ] || continue
             if ! git cat-file -e "${HEAD_SHA}:${file}" 2>/dev/null; then
@@ -48,10 +47,8 @@ jobs:
             echo "Sending $file to secure Supabase intake"
             response_file="$(mktemp)"
             status="$(curl --silent --show-error --output "$response_file" --write-out '%{http_code}' \
-              -X POST "$HANDOFF_URL" \
-              -H "Authorization: Bearer $oidc_token" \
-              -H "Content-Type: application/json" \
-              --data-binary "@$file")"
+              -X POST "$HANDOFF_URL" -H "Authorization: Bearer $oidc_token" \
+              -H "Content-Type: application/json" --data-binary "@$file")"
             cat "$response_file"
             if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
               echo "Supabase intake failed with HTTP $status"
