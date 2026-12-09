@@ -24,7 +24,7 @@ Deno.serve(async(req)=>{
   const form=await req.formData();
   const platform=String(form.get("platform")||"").trim(),title=String(form.get("title")||"").trim(),caption=String(form.get("caption")||"").trim(),hashtags=String(form.get("hashtags")||"").trim();
   const file=form.get("file");
-  if(!["Facebook","LinkedIn"].includes(platform))return reply({error:"Platform must be Facebook or LinkedIn."},400);
+  if(!["Facebook","Instagram","LinkedIn","YouTube","TikTok"].includes(platform))return reply({error:"Platform must be Facebook, Instagram, LinkedIn, YouTube or TikTok."},400);
   if(!title||!caption)return reply({error:"Title and caption are required."},400);
   if(!(file instanceof File)||!file.size)return reply({error:"Select a media file."},400);
   if(file.size>100*1024*1024)return reply({error:"Maximum media size is 100 MB."},413);
