@@ -250,8 +250,8 @@ Deno.serve(async (req) => {
       const upload = await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType,parents,webViewLink,appProperties", { method: "POST", headers: { Authorization: "Bearer " + token }, body: form });
       const uploaded = await upload.json();
       if (!upload.ok) throw new Error("Could not create test media in staging: " + (uploaded.error?.message || upload.status));
-      const values = [[postId, "Instagram", "SYSTEM TEST — DO NOT PUBLISH", "This is a controlled ProCalculation approval workflow test. Do not publish.", "#SYSTEMTEST #DONTpublish", "", "", "IMAGE", uploaded.webViewLink || ("https://drive.google.com/file/d/" + uploaded.id + "/view"), "DRAFT", uploaded.id, ""]];
-      await gapi("https://sheets.googleapis.com/v4/spreadsheets/" + enc(spreadsheetId) + "/values/Posts!A:L:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS", token, "POST", { values });
+      const values = [[postId, "Instagram", "SYSTEM TEST — DO NOT PUBLISH", "This is a controlled ProCalculation approval workflow test. Do not publish.", "#SYSTEMTEST #DONTpublish", "", "", "IMAGE", uploaded.webViewLink || ("https://drive.google.com/file/d/" + uploaded.id + "/view"), "DRAFT", uploaded.id, "", ""]];
+      await gapi("https://sheets.googleapis.com/v4/spreadsheets/" + enc(spreadsheetId) + "/values/Posts!A:M:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS", token, "POST", { values });
       return reply({ ok: true, post_id: postId, file_id: uploaded.id, message: "Created a labelled system test post and PNG in review staging. Refresh the review queue." });
     }
     if (action === "retention_preview") {
