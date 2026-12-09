@@ -35,12 +35,23 @@ async function gapi(url: string, token: string, method = "GET", body?: unknown) 
 const enc = (v: string) => encodeURIComponent(v);
 const driveFile = (id: string, fields: string, token: string) =>
   gapi("https://www.googleapis.com/drive/v3/files/" + enc(id) + "?fields=" + enc(fields), token);
-async function listChildren(parent: string, name: string, token: string) {
+async function findChild(parent: string, name: string, token: string) {
   const q = "'" + parent.replace(/'/g, "\\'") + "' in parents and name='" + name.replace(/'/g, "\\'") + "' and mimeType='application/vnd.google-apps.folder' and trashed=false";
   const data = await gapi("https://www.googleapis.com/drive/v3/files?q=" + enc(q) + "&pageSize=100&fields=" + enc("files(id,name,parents)"), token);
   const found = data.files || [];
-  if (found.length !== 1) throw new Error("Expected exactly one folder named " + name + " under its parent; found " + found.length + ". No files were moved.");
-  return found[0].id as string;
+  if (found.length > 1) throw new Error("Duplicate folders named " + name + " found under the same parent; no files were moved.");
+  return found.length ? found[0].id as string : "";
+}
+async function ensureChild(parent: string, name: string, token: string) {
+  const existing = await findChild(parent, name, token);
+  if (existing) return existing;
+  const made = await gapi("https://www.googleapis.com/drive/v3/files?fields=id,name,parents", token, "POST", { name, mimeType: "application/vnd.google-apps.folder", parents: [parent] });
+  return made.id as string;
+}
+async function listChildren(parent: string, name: string, token: string) {
+  const found = await findChild(parent, name, token);
+  if (!found) throw new Error("Expected exactly one folder named " + name + " under its parent; found 0. No files were moved.");
+  return found;
 }
 const platformFolder: Record<string, string> = {
   "YOUTUBE": "SHORTS",
@@ -111,6 +122,18 @@ Deno.serve(async (req) => {
     const token = await googleToken();
     const folder = await driveFile(stagingId, "id,name,mimeType,trashed,parents", token);
     if (folder.mimeType !== "application/vnd.google-apps.folder" || folder.trashed) throw new Error("Staging folder is not active.");
+    const tiktokStagingId = await findChild(stagingId, "TIKTOK", token);
+    if (action === "ensure_tiktok_folders") {
+      if (profile.role !== "super_admin") return reply({ error: "Only Super Admin can set up platform folders." }, 403);
+      const parent = (folder.parents || [])[0];
+      if (!parent) throw new Error("Cannot resolve the parent of 00_REVIEW_STAGING.");
+      const stagingTikTok = tiktokStagingId || await ensureChild(stagingId, "TIKTOK", token);
+      const queueRoot = await listChildren(parent, "05_PUBLISHING_QUEUE", token);
+      const queueTikTok = await ensureChild(queueRoot, "TIKTOK", token);
+      const queueImages = await ensureChild(queueTikTok, "IMAGES", token);
+      const queueVideos = await ensureChild(queueTikTok, "VIDEOS", token);
+      return reply({ ok: true, folders: { staging_tiktok: stagingTikTok, queue_tiktok: queueTikTok, queue_tiktok_images: queueImages, queue_tiktok_videos: queueVideos }, message: "TikTok staging and publishing folders are ready." });
+    }
     if (action === "repair_video_pairs") {
       if (profile.role !== "super_admin") return reply({ error: "Only Super Admin can repair video staging." }, 403);
       const pairs = [
@@ -164,7 +187,7 @@ Deno.serve(async (req) => {
       const fileId = String(body.file_id || "").trim();
       if (!/^[A-Za-z0-9_-]{10,}$/.test(fileId)) return reply({ error: "A valid Drive file ID is required." }, 400);
       const meta = await driveFile(fileId, "id,name,mimeType,parents,trashed,size", token);
-      if (meta.trashed || !(meta.parents || []).includes(stagingId)) return reply({ error: "File is not in the review staging folder." }, 404);
+      if (meta.trashed || !((meta.parents || []).includes(stagingId) || (tiktokStagingId && (meta.parents || []).includes(tiktokStagingId)))) return reply({ error: "File is not in the review staging folder." }, 404);
       if (!String(meta.mimeType || "").startsWith("image/")) return reply({ error: "Only image files can be previewed." }, 415);
       if (Number(meta.size || 0) > 8 * 1024 * 1024) return reply({ error: "Image is too large for inline preview (8 MB limit)." }, 413);
       const mediaResponse = await fetch("https://www.googleapis.com/drive/v3/files/" + enc(fileId) + "?alt=media", { headers: { Authorization: "Bearer " + token } });
@@ -281,8 +304,9 @@ Deno.serve(async (req) => {
       return reply({ ok: true, eligible_batches: eligible.map(([week_id,g]) => ({week_id,rows:g.rows})), batches_to_remove: expired, delete_performed: false, message: "Preview only. No Drive files were changed or deleted." });
     }
     if (action === "list") {
-      const driveData = await gapi("https://www.googleapis.com/drive/v3/files?q=" + enc("'" + stagingId + "' in parents and trashed=false") +
-        "&pageSize=1000&orderBy=createdTime desc&fields=" + enc("files(id,name,mimeType,size,createdTime,modifiedTime,webViewLink,thumbnailLink,appProperties),nextPageToken"), token);
+      const stagingQuery = tiktokStagingId ? "'" + stagingId + "' in parents or '" + tiktokStagingId + "' in parents" : "'" + stagingId + "' in parents";
+      const driveData = await gapi("https://www.googleapis.com/drive/v3/files?q=" + enc("(" + stagingQuery + ") and trashed=false") +
+        "&pageSize=1000&orderBy=createdTime desc&fields=" + enc("files(id,name,mimeType,size,createdTime,modifiedTime,webViewLink,thumbnailLink,appProperties,parents),nextPageToken"), token);
       const posts = new Map<string, any>();
       for (let n = 1; n < rows.length; n++) {
         const row = rows[n] || [];
@@ -381,7 +405,7 @@ Deno.serve(async (req) => {
       const file = await driveFile(id, "id,name,mimeType,parents,trashed,appProperties", token);
       if (file.trashed) continue;
       const parents = file.parents || [];
-      if (action === "approve" ? (!parents.includes(stagingId) && !parents.includes(destination)) : !parents.includes(stagingId))
+      if (action === "approve" ? (!parents.includes(stagingId) && !(tiktokStagingId && parents.includes(tiktokStagingId)) && !parents.includes(destination)) : (!parents.includes(stagingId) && !(tiktokStagingId && parents.includes(tiktokStagingId))))
         throw new Error("Safety check stopped: " + file.name + " is outside the permitted review/queue folders.");
       const ownerPost = file.appProperties?.post_id;
       if (file.appProperties?.shared_source === "true") sharedSourceIds.add(id);
@@ -399,13 +423,21 @@ Deno.serve(async (req) => {
       const path = targetPath(row[idx.platform] || "", row[idx.type] || "");
       const queuedFileIds: string[] = [];
       const queuedLinks: string[] = [];
+      const queueEnteredAt = new Date().toISOString();
       for (const file of files) {
         if ((file.parents || []).includes(destination)) {
+          const existingEntry = String(file.appProperties?.queue_entered_at || "").trim();
+          if (!existingEntry) {
+            await gapi("https://www.googleapis.com/drive/v3/files/" + enc(file.id), token, "PATCH", {
+              appProperties: { ...(file.appProperties || {}), queue_entered_at: queueEnteredAt },
+            });
+          }
           queuedFileIds.push(file.id);
           queuedLinks.push("https://drive.google.com/file/d/" + file.id + "/view");
           continue;
         }
-        if (!(file.parents || []).includes(stagingId)) {
+        const sourceStagingId = (file.parents || []).includes(tiktokStagingId) ? tiktokStagingId : stagingId;
+        if (!(file.parents || []).includes(sourceStagingId)) {
           throw new Error("Safety check stopped: " + file.name + " is not in review staging or its destination.");
         }
         if (sharedSourceIds.has(file.id)) {
@@ -420,13 +452,13 @@ Deno.serve(async (req) => {
           const copied = (existingCopies.files || [])[0] || await gapi("https://www.googleapis.com/drive/v3/files/" + enc(file.id) + "/copy?fields=" + enc("id,name,mimeType,parents,webViewLink,appProperties"), token, "POST", {
             name: file.name,
             parents: [destination],
-            appProperties: { ...(file.appProperties || {}), post_id: postId, platform: String(row[idx.platform] || ""), week_id: weekId, source_asset_id: file.id },
+            appProperties: { ...(file.appProperties || {}), post_id: postId, platform: String(row[idx.platform] || ""), week_id: weekId, source_asset_id: file.id, queue_entered_at: queueEnteredAt },
           });
           queuedFileIds.push(copied.id);
           queuedLinks.push(copied.webViewLink || "https://drive.google.com/file/d/" + copied.id + "/view");
         } else {
-          await gapi("https://www.googleapis.com/drive/v3/files/" + enc(file.id) + "?addParents=" + enc(destination) + "&removeParents=" + enc(stagingId) + "&fields=id,parents,appProperties",
-            token, "PATCH", { appProperties: { ...(file.appProperties || {}), post_id: postId, platform: String(row[idx.platform] || ""), ...(weekId ? { week_id: weekId } : {}) } });
+          await gapi("https://www.googleapis.com/drive/v3/files/" + enc(file.id) + "?addParents=" + enc(destination) + "&removeParents=" + enc(sourceStagingId) + "&fields=id,parents,appProperties",
+            token, "PATCH", { appProperties: { ...(file.appProperties || {}), post_id: postId, platform: String(row[idx.platform] || ""), ...(weekId ? { week_id: weekId } : {}), queue_entered_at: queueEnteredAt } });
           queuedFileIds.push(file.id);
           queuedLinks.push("https://drive.google.com/file/d/" + file.id + "/view");
         }
@@ -437,14 +469,32 @@ Deno.serve(async (req) => {
         const timestampCell = await gapi("https://sheets.googleapis.com/v4/spreadsheets/" + enc(spreadsheetId) + "/values/Posts!N" + (rowIndex + 1), token);
         const existingQueueTimestamp = String(timestampCell.values?.[0]?.[0] || "").trim();
         if (!existingQueueTimestamp) {
-          await gapi("https://sheets.googleapis.com/v4/spreadsheets/" + enc(spreadsheetId) + "/values/Posts!N" + (rowIndex + 1) + "?valueInputOption=RAW", token, "PUT", { values: [[new Date().toISOString()]] });
+          await gapi("https://sheets.googleapis.com/v4/spreadsheets/" + enc(spreadsheetId) + "/values/Posts!N" + (rowIndex + 1) + "?valueInputOption=RAW", token, "PUT", { values: [[queueEnteredAt]] });
         }
+        const queueCellTimestamp = await gapi("https://sheets.googleapis.com/v4/spreadsheets/" + enc(spreadsheetId) + "/values/Posts!N" + (rowIndex + 1), token);
+        const recordedQueueEntry = String(queueCellTimestamp.values?.[0]?.[0] || queueEnteredAt).trim() || queueEnteredAt;
+        const expiry = new Date(new Date(recordedQueueEntry).getTime() + 21 * 24 * 60 * 60 * 1000);
+        for (const driveFileId of queuedFileIds) {
+          const queuedMeta = await driveFile(driveFileId, "id,appProperties", token);
+          await gapi("https://www.googleapis.com/drive/v3/files/" + enc(driveFileId), token, "PATCH", {
+            appProperties: { ...(queuedMeta.appProperties || {}), post_id: postId, platform: String(row[idx.platform] || ""), queue_entered_at: recordedQueueEntry },
+          });
+        }
+        const retentionRows = queuedFileIds.map((driveFileId) => ({
+          drive_file_id: driveFileId,
+          post_id: postId,
+          platform: String(row[idx.platform] || ""),
+          queue_entered_at: recordedQueueEntry,
+          deletion_due_at: expiry.toISOString(),
+          status: "retention_pending",
+        }));
+        const { error: retentionError } = await admin.from("social_media_retention").upsert(retentionRows, { onConflict: "drive_file_id", ignoreDuplicates: true });
+        if (retentionError) throw new Error("Queue retention registration failed: " + retentionError.message);
         await updateStatus(token, spreadsheetId, rowIndex + 1, "APPROVED", idx.status);
       } catch (e) {
         return reply({ ok: false, post_id: postId, status: "APPROVAL_SYNC_PENDING", moved_file_ids: files.map((f) => f.id), error: String(e), message: "Assets moved to the publishing queue, but the sheet status update failed. Retry approval to synchronize." }, 502);
       }
-      const retention = { performed: false, reason: "Cleanup is deferred until publication is confirmed and 21 days have elapsed." };
-      return reply({ ok: true, post_id: postId, status: "APPROVED", week_id: weekId, moved_file_ids: files.map((f) => f.id), destination: path.join("/"), retention, message: "Approved and moved to " + path.join("/") + "." });
+      return reply({ ok: true, post_id: postId, status: "APPROVED", week_id: weekId, queued_file_ids: queuedFileIds, queue_entered_at: queueEnteredAt, expires_after_days: 21, destination: path.join("/"), message: "Approved and moved to " + path.join("/") + "; all queued media is registered for automatic deletion 21 days after queue entry, regardless of publishing status." });
     } else {
       const failures = [];
       for (const file of files) {
