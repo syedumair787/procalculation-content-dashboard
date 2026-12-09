@@ -65,6 +65,23 @@ Deno.serve(async(req)=>{
       const bytes=new Uint8Array(await file.arrayBuffer());
       if(bytes.length>100*1024*1024) throw new Error("Media exceeds 100 MB");
       const postId="PC-"+String(item.platform).toUpperCase()+"-"+String(item.id).replace(/-/g,"").slice(0,20).toUpperCase();
+      // Recover a prior successful Sheet append if the worker crashed before updating Supabase.
+      const prior = await google("https://sheets.googleapis.com/v4/spreadsheets/"+enc(sheetId)+"/values/Posts!A:M",token);
+      const priorRows: string[][] = prior.values || [];
+      const priorIndex = priorRows.findIndex((row, index) => index > 0 && String(row[0] || "") === postId);
+      if (priorIndex > 0) {
+        const priorRow = priorRows[priorIndex];
+        const priorFileId = String(priorRow[10] || "").split(",")[0].trim();
+        const priorLink = String(priorRow[8] || (priorFileId ? "https://drive.google.com/file/d/"+priorFileId+"/view" : ""));
+        if (!priorFileId) throw new Error("A prior Posts row exists for "+postId+" but has no Media File IDs value; manual reconciliation required.");
+        const {error:recoveredError}=await admin.from("social_content_handoff_queue").update({
+          status:"staged",drive_file_id:priorFileId,drive_file_url:priorLink,spreadsheet_post_id:postId,
+          processed_at:new Date().toISOString(),locked_at:null,error_message:null,updated_at:new Date().toISOString()
+        }).eq("id",item.id);
+        if (recoveredError) throw recoveredError;
+        results.push({id:item.id,status:"staged_recovered",platform:item.platform,post_id:postId,drive_file_id:priorFileId});
+        continue;
+      }
       const filename=(item.media_filename||"media").replace(/[\\\\/]/g,"_");
       const mime=item.media_mime_type||file.type||"application/octet-stream";
       const metadata={name:postId+"-"+filename,mimeType:mime,parents:[folder],appProperties:{post_id:postId,platform:item.platform,source:"procalculation-social-queue"}};
