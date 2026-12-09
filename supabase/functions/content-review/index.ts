@@ -73,7 +73,7 @@ function extractId(link: string) {
   return m ? m[1] : "";
 }
 async function getSheet(token: string, spreadsheetId: string) {
-  return await gapi("https://sheets.googleapis.com/v4/spreadsheets/" + enc(spreadsheetId) + "/values/Posts!A1:M", token);
+  return await gapi("https://sheets.googleapis.com/v4/spreadsheets/" + enc(spreadsheetId) + "/values/Posts!A1:N", token);
 }
 async function updateStatus(token: string, spreadsheetId: string, rowNumber: number, status: string, columnIndex: number) {
   let n = columnIndex + 1, col = "";
@@ -191,6 +191,13 @@ Deno.serve(async (req) => {
     const expectedHeaders = ["Post #","Platform","Post Title","Caption","Hashtags","Schedule Date","Schedule Time","Media Type","Drive Media Link","Status","Media File IDs","Week ID","Rejection Reason"];
     if (expectedHeaders.some((name, i) => String(headers[i] || "").trim() !== name)) {
       return reply({ error: "Posts worksheet schema mismatch. Expected the existing 13 headers A:M; no sheet changes were made.", expected_headers: expectedHeaders, actual_headers: headers }, 409);
+    }
+    const queueTimestampHeader = String(headers[13] || "").trim();
+    if (queueTimestampHeader && queueTimestampHeader !== "Queue Moved At") {
+      return reply({ error: "Column N is already in use; expected Queue Moved At. No sheet changes were made.", actual_column_n: queueTimestampHeader }, 409);
+    }
+    if (!queueTimestampHeader) {
+      await gapi("https://sheets.googleapis.com/v4/spreadsheets/" + enc(spreadsheetId) + "/values/Posts!N1?valueInputOption=RAW", token, "PUT", { values: [["Queue Moved At"]] });
     }
     if (action === "remove_selected") {
       if (profile.role !== "super_admin") return reply({ error: "Only Super Admin can remove posts." }, 403);
@@ -360,6 +367,16 @@ Deno.serve(async (req) => {
     if (primaryId && !ids.includes(primaryId)) ids.push(primaryId);
     if (!ids.length) return reply({ error: "No associated Drive file IDs were recorded. No files were changed." }, 409);
     const files = [];
+    const sharedSourceIds = new Set<string>();
+    for (const id of ids) {
+      const references = rows.slice(1).filter((candidate) => {
+        const candidateIds = String(candidate[idx.files] || "").split(",").map((x) => x.trim()).filter(Boolean);
+        const candidateLink = extractId(candidate[idx.link] || "");
+        if (candidateLink && !candidateIds.includes(candidateLink)) candidateIds.push(candidateLink);
+        return candidateIds.includes(id);
+      }).length;
+      if (references > 1) sharedSourceIds.add(id);
+    }
     for (const id of ids) {
       const file = await driveFile(id, "id,name,mimeType,parents,trashed,appProperties", token);
       if (file.trashed) continue;
@@ -367,7 +384,10 @@ Deno.serve(async (req) => {
       if (action === "approve" ? (!parents.includes(stagingId) && !parents.includes(destination)) : !parents.includes(stagingId))
         throw new Error("Safety check stopped: " + file.name + " is outside the permitted review/queue folders.");
       const ownerPost = file.appProperties?.post_id;
-      if (ownerPost && ownerPost !== postId) throw new Error("Safety check stopped: " + file.name + " belongs to a different post.");
+      if (file.appProperties?.shared_source === "true") sharedSourceIds.add(id);
+      if (ownerPost && ownerPost !== postId && !(action === "approve" && sharedSourceIds.has(id) && parents.includes(stagingId))) {
+        throw new Error("Safety check stopped: " + file.name + " belongs to a different post and is not a verified shared staging asset.");
+      }
       files.push(file);
     }
     if (!files.length && action === "reject") {
@@ -377,13 +397,48 @@ Deno.serve(async (req) => {
     if (!files.length) return reply({ error: "No active associated files remain. Sheet status was not changed." }, 409);
     if (action === "approve") {
       const path = targetPath(row[idx.platform] || "", row[idx.type] || "");
+      const queuedFileIds: string[] = [];
+      const queuedLinks: string[] = [];
       for (const file of files) {
-        if ((file.parents || []).includes(stagingId)) {
+        if ((file.parents || []).includes(destination)) {
+          queuedFileIds.push(file.id);
+          queuedLinks.push("https://drive.google.com/file/d/" + file.id + "/view");
+          continue;
+        }
+        if (!(file.parents || []).includes(stagingId)) {
+          throw new Error("Safety check stopped: " + file.name + " is not in review staging or its destination.");
+        }
+        if (sharedSourceIds.has(file.id)) {
+          if (file.appProperties?.shared_source !== "true") {
+            await gapi("https://www.googleapis.com/drive/v3/files/" + enc(file.id), token, "PATCH", {
+              appProperties: { ...(file.appProperties || {}), shared_source: "true" },
+            });
+          }
+          const copyQuery = "'" + destination + "' in parents and trashed=false and appProperties has { key='post_id' and value='" + postId.replace(/'/g, "\\'") + "' } and appProperties has { key='source_asset_id' and value='" + file.id.replace(/'/g, "\\'") + "' }";
+          const existingCopies = await gapi("https://www.googleapis.com/drive/v3/files?q=" + enc(copyQuery) + "&pageSize=10&fields=" + enc("files(id,name,mimeType,parents,webViewLink,appProperties)"), token);
+          if ((existingCopies.files || []).length > 1) throw new Error("Multiple queue copies already exist for shared asset " + file.id + " and post " + postId + "; manual reconciliation is required.");
+          const copied = (existingCopies.files || [])[0] || await gapi("https://www.googleapis.com/drive/v3/files/" + enc(file.id) + "/copy?fields=" + enc("id,name,mimeType,parents,webViewLink,appProperties"), token, "POST", {
+            name: file.name,
+            parents: [destination],
+            appProperties: { ...(file.appProperties || {}), post_id: postId, platform: String(row[idx.platform] || ""), week_id: weekId, source_asset_id: file.id },
+          });
+          queuedFileIds.push(copied.id);
+          queuedLinks.push(copied.webViewLink || "https://drive.google.com/file/d/" + copied.id + "/view");
+        } else {
           await gapi("https://www.googleapis.com/drive/v3/files/" + enc(file.id) + "?addParents=" + enc(destination) + "&removeParents=" + enc(stagingId) + "&fields=id,parents,appProperties",
-            token, "PATCH", weekId ? { appProperties: { ...(file.appProperties || {}), week_id: weekId } } : {});
+            token, "PATCH", { appProperties: { ...(file.appProperties || {}), post_id: postId, platform: String(row[idx.platform] || ""), ...(weekId ? { week_id: weekId } : {}) } });
+          queuedFileIds.push(file.id);
+          queuedLinks.push("https://drive.google.com/file/d/" + file.id + "/view");
         }
       }
       try {
+        await gapi("https://sheets.googleapis.com/v4/spreadsheets/" + enc(spreadsheetId) + "/values/Posts!K" + (rowIndex + 1) + "?valueInputOption=RAW", token, "PUT", { values: [[queuedFileIds.join(",")]] });
+        if (queuedLinks.length) await gapi("https://sheets.googleapis.com/v4/spreadsheets/" + enc(spreadsheetId) + "/values/Posts!I" + (rowIndex + 1) + "?valueInputOption=RAW", token, "PUT", { values: [[queuedLinks[0]]] });
+        const timestampCell = await gapi("https://sheets.googleapis.com/v4/spreadsheets/" + enc(spreadsheetId) + "/values/Posts!N" + (rowIndex + 1), token);
+        const existingQueueTimestamp = String(timestampCell.values?.[0]?.[0] || "").trim();
+        if (!existingQueueTimestamp) {
+          await gapi("https://sheets.googleapis.com/v4/spreadsheets/" + enc(spreadsheetId) + "/values/Posts!N" + (rowIndex + 1) + "?valueInputOption=RAW", token, "PUT", { values: [[new Date().toISOString()]] });
+        }
         await updateStatus(token, spreadsheetId, rowIndex + 1, "APPROVED", idx.status);
       } catch (e) {
         return reply({ ok: false, post_id: postId, status: "APPROVAL_SYNC_PENDING", moved_file_ids: files.map((f) => f.id), error: String(e), message: "Assets moved to the publishing queue, but the sheet status update failed. Retry approval to synchronize." }, 502);
