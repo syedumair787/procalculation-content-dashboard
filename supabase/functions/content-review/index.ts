@@ -61,6 +61,7 @@ function targetPath(platform: string, mediaType: string) {
   if (p === "INSTAGRAM") return ["INSTAGRAM", m.includes("CAROUSEL") || m.includes("IMAGE") ? "CAROUSELS_AND_IMAGES" : "REELS"];
   if (p === "FACEBOOK") return ["FACEBOOK", m.includes("VIDEO") ? "VIDEOS" : "TEXT_AND_IMAGES"];
   if (p === "LINKEDIN") return ["LINKEDIN", m.includes("VIDEO") ? "VIDEOS" : m.includes("IMAGE") ? "IMAGES" : "PROFESSIONAL_POSTS"];
+  if (p === "TIKTOK") return ["TIKTOK", m.includes("IMAGE") ? "IMAGES" : "VIDEOS"];
   throw new Error("Unsupported platform: " + platform);
 }
 function getCol(headers: string[], name: string, fallback: number) {
@@ -72,7 +73,7 @@ function extractId(link: string) {
   return m ? m[1] : "";
 }
 async function getSheet(token: string, spreadsheetId: string) {
-  return await gapi("https://sheets.googleapis.com/v4/spreadsheets/" + enc(spreadsheetId) + "/values/Posts!A1:L", token);
+  return await gapi("https://sheets.googleapis.com/v4/spreadsheets/" + enc(spreadsheetId) + "/values/Posts!A1:M", token);
 }
 async function updateStatus(token: string, spreadsheetId: string, rowNumber: number, status: string, columnIndex: number) {
   let n = columnIndex + 1, col = "";
@@ -185,7 +186,12 @@ Deno.serve(async (req) => {
       time: getCol(headers, "Schedule Time", 6), type: getCol(headers, "Media Type", 7),
       link: getCol(headers, "Drive Media Link", 8), status: getCol(headers, "Status", 9),
       files: getCol(headers, "Media File IDs", 10), week: getCol(headers, "Week ID", 11),
+      rejection: getCol(headers, "Rejection Reason", 12),
     };
+    const expectedHeaders = ["Post #","Platform","Post Title","Caption","Hashtags","Schedule Date","Schedule Time","Media Type","Drive Media Link","Status","Media File IDs","Week ID","Rejection Reason"];
+    if (expectedHeaders.some((name, i) => String(headers[i] || "").trim() !== name)) {
+      return reply({ error: "Posts worksheet schema mismatch. Expected the existing 13 headers A:M; no sheet changes were made.", expected_headers: expectedHeaders, actual_headers: headers }, 409);
+    }
     if (action === "remove_selected") {
       if (profile.role !== "super_admin") return reply({ error: "Only Super Admin can remove posts." }, 403);
       const requested = Array.isArray(body.post_ids) ? body.post_ids.map((x: unknown) => String(x)) : [];
@@ -342,9 +348,9 @@ Deno.serve(async (req) => {
     }
     const currentStatus = String(row[idx.status] || "DRAFT").toUpperCase();
     const weekId = String(row[idx.week] || "").trim();
-    if (action === "approve" && currentStatus === "APPROVED") return reply({ ok: true, post_id: postId, status: "APPROVED", message: "This post is already approved." });
+    // APPROVED is idempotently rechecked below so retries can repair partial handoffs.
     if (action === "reject" && currentStatus === "REJECTED") return reply({ ok: true, post_id: postId, status: "REJECTED", message: "This post is already rejected." });
-    if (action === "approve" && !["DRAFT", "PENDING", "APPROVAL_SYNC_PENDING"].includes(currentStatus))
+    if (action === "approve" && !["DRAFT", "PENDING", "APPROVED", "APPROVAL_SYNC_PENDING"].includes(currentStatus))
       return reply({ error: "This post cannot be approved from status " + currentStatus + "." }, 409);
     if (action === "reject" && !["DRAFT", "PENDING", "REJECTION_SYNC_PENDING", "APPROVAL_SYNC_PENDING"].includes(currentStatus))
       return reply({ error: "This post cannot be rejected from status " + currentStatus + "." }, 409);
@@ -382,9 +388,88 @@ Deno.serve(async (req) => {
       } catch (e) {
         return reply({ ok: false, post_id: postId, status: "APPROVAL_SYNC_PENDING", moved_file_ids: files.map((f) => f.id), error: String(e), message: "Assets moved to the publishing queue, but the sheet status update failed. Retry approval to synchronize." }, 502);
       }
-      // Retention is intentionally not run during approval. Media is eligible for
-      // cleanup only after a confirmed published timestamp plus 21 days.
-      return reply({ ok: true, post_id: postId, status: "APPROVED", week_id: weekId, moved_file_ids: files.map((f) => f.id), destination: path.join("/"), retention: { performed: false, reason: "Retention requires confirmed publication status and a 21-day age check." }, message: "Approved and moved to " + path.join("/") + "." });
+      let retention: Record<string, unknown> = { performed: false, message: "No completed weekly batch is older than the two-week retention window." };
+      try {
+        const allGroups = new Map<string, { terminal: boolean; rows: number }>();
+        for (let n = 1; n < rows.length; n++) {
+          const r = rows[n] || [];
+          const w = String(r[idx.week] || "").trim();
+          if (!/^WEEK-\\d{4,}$/.test(w)) continue;
+          const st = String(r[idx.status] || "DRAFT").toUpperCase();
+          const isThisApproval = w === weekId && String(r[idx.id] || "").trim() === postId;
+          const g = allGroups.get(w) || { terminal: true, rows: 0 };
+          g.rows++;
+          if (st !== "APPROVED" && !isThisApproval) g.terminal = false;
+          allGroups.set(w, g);
+        }
+        const eligible = Array.from(allGroups.entries()).filter(([,g]) => g.terminal)
+          .sort((a,b) => Number(a[0].slice(5)) - Number(b[0].slice(5)));
+        const expired = eligible.slice(0, Math.max(0, eligible.length - 2)).map(([w]) => w);
+
+        const meta = await gapi("https://sheets.googleapis.com/v4/spreadsheets/" + enc(spreadsheetId) + "?fields=" + enc("sheets.properties(sheetId,title)"), token);
+        const logSheet = (meta.sheets || []).find((s: any) => s.properties?.title === "Retention Log");
+        if (!logSheet) {
+          await gapi("https://sheets.googleapis.com/v4/spreadsheets/" + enc(spreadsheetId) + ":batchUpdate", token, "POST", {
+            requests: [{ addSheet: { properties: { title: "Retention Log" } } }]
+          });
+        }
+        let logValues = await gapi("https://sheets.googleapis.com/v4/spreadsheets/" + enc(spreadsheetId) + "/values/Retention%20Log!A1:G", token);
+        if (!(logValues.values || []).length) {
+          await gapi("https://sheets.googleapis.com/v4/spreadsheets/" + enc(spreadsheetId) + "/values/Retention%20Log!A1:G1?valueInputOption=RAW", token, "PUT", {
+            values: [["Timestamp UTC", "Week ID", "Media files trashed", "File IDs", "Status", "Policy", "Details"]]
+          });
+          logValues = { values: [["Timestamp UTC", "Week ID", "Media files trashed", "File IDs", "Status", "Policy", "Details"]] };
+        }
+        const completedInLog = new Set<string>((logValues.values || []).slice(1)
+          .filter((r: string[]) => String(r[4] || "").toUpperCase() === "COMPLETED")
+          .map((r: string[]) => String(r[1] || "").trim()));
+        const pendingExpired = expired.filter(w => !completedInLog.has(w));
+
+        if (pendingExpired.length) {
+          const parent = (folder.parents || [])[0];
+          const queueRoot = await listChildren(parent, "05_PUBLISHING_QUEUE", token);
+          const queueFiles = new Map<string, { id: string; name: string; week_id: string }>();
+          async function collect(folderId: string) {
+            let pageToken = "";
+            do {
+              const url = "https://www.googleapis.com/drive/v3/files?q=" + enc("'" + folderId + "' in parents and trashed=false") +
+                "&pageSize=1000&fields=" + enc("files(id,name,mimeType,parents,appProperties),nextPageToken") +
+                (pageToken ? "&pageToken=" + enc(pageToken) : "");
+              const page = await gapi(url, token);
+              for (const item of page.files || []) {
+                if (item.mimeType === "application/vnd.google-apps.folder") await collect(item.id);
+                else {
+                  const fileWeek = String(item.appProperties?.week_id || "");
+                  if (pendingExpired.includes(fileWeek)) queueFiles.set(item.id, { id: item.id, name: item.name || "", week_id: fileWeek });
+                }
+              }
+              pageToken = page.nextPageToken || "";
+            } while (pageToken);
+          }
+          await collect(queueRoot);
+          const byWeek = new Map<string, { id: string; name: string; week_id: string }[]>();
+          for (const file of queueFiles.values()) byWeek.set(file.week_id, [...(byWeek.get(file.week_id) || []), file]);
+          const results: any[] = [];
+          for (const oldWeek of pendingExpired) {
+            const filesForWeek = byWeek.get(oldWeek) || [];
+            const movedToTrash: string[] = [];
+            for (const file of filesForWeek) {
+              await gapi("https://www.googleapis.com/drive/v3/files/" + enc(file.id), token, "PATCH", { trashed: true });
+              movedToTrash.push(file.id);
+            }
+            const detail = filesForWeek.length ? "Completed batch; all matching publishing-queue media moved to Drive trash." : "Completed batch; no active matching publishing-queue media remained.";
+            await gapi("https://sheets.googleapis.com/v4/spreadsheets/" + enc(spreadsheetId) + "/values/Retention%20Log!A:G:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS", token, "POST", {
+              values: [[new Date().toISOString(), oldWeek, movedToTrash.length, movedToTrash.join(","), "COMPLETED", "Keep latest 2 fully approved weekly batches; process older completed batches on week 3+", detail]]
+            });
+            results.push({ week_id: oldWeek, files_trashed: movedToTrash.length, file_ids: movedToTrash });
+          }
+          retention = { performed: true, removed_week_ids: pendingExpired, deleted_media_files: results.reduce((n,x)=>n+x.files_trashed,0), results, audit_sheet: "Retention Log", message: "Oldest fully approved weekly batch(es) moved to Drive trash. The two latest completed batches are retained." };
+        }
+      } catch (cleanupError) {
+        retention = { performed: false, error: String(cleanupError), message: "Post approval succeeded, but weekly retention did not complete. No batch was marked completed in the audit log; inspect and retry." };
+        console.error("weekly retention cleanup failure:", cleanupError);
+      }
+      return reply({ ok: true, post_id: postId, status: "APPROVED", week_id: weekId, moved_file_ids: files.map((f) => f.id), destination: path.join("/"), retention, message: "Approved and moved to " + path.join("/") + "." });
     } else {
       const failures = [];
       for (const file of files) {
