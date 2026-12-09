@@ -384,6 +384,7 @@ Deno.serve(async (req) => {
       if (action === "approve" ? (!parents.includes(stagingId) && !parents.includes(destination)) : !parents.includes(stagingId))
         throw new Error("Safety check stopped: " + file.name + " is outside the permitted review/queue folders.");
       const ownerPost = file.appProperties?.post_id;
+      if (file.appProperties?.shared_source === "true") sharedSourceIds.add(id);
       if (ownerPost && ownerPost !== postId && !(action === "approve" && sharedSourceIds.has(id) && parents.includes(stagingId))) {
         throw new Error("Safety check stopped: " + file.name + " belongs to a different post and is not a verified shared staging asset.");
       }
@@ -408,6 +409,11 @@ Deno.serve(async (req) => {
           throw new Error("Safety check stopped: " + file.name + " is not in review staging or its destination.");
         }
         if (sharedSourceIds.has(file.id)) {
+          if (file.appProperties?.shared_source !== "true") {
+            await gapi("https://www.googleapis.com/drive/v3/files/" + enc(file.id), token, "PATCH", {
+              appProperties: { ...(file.appProperties || {}), shared_source: "true" },
+            });
+          }
           const copied = await gapi("https://www.googleapis.com/drive/v3/files/" + enc(file.id) + "/copy?fields=" + enc("id,name,mimeType,parents,webViewLink,appProperties"), token, "POST", {
             name: file.name,
             parents: [destination],
