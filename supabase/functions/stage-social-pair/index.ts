@@ -29,6 +29,8 @@ Deno.serve(async(req)=>{
   const token=await googleToken();
   const values=await api("https://sheets.googleapis.com/v4/spreadsheets/"+enc(sheet)+"/values/Posts!A1:M",token);
   const rows=values.values||[];const headers=rows[0]||[];
+  const expectedHeaders=["Post #","Platform","Post Title","Caption","Hashtags","Schedule Date","Schedule Time","Media Type","Drive Media Link","Status","Media File IDs","Week ID","Rejection Reason"];
+  if(JSON.stringify(headers)!==JSON.stringify(expectedHeaders))throw new Error("Posts worksheet must retain the exact existing 13 headers A:M; no sheet writes were made.");
   const idx=(name:string,fallback:number)=>{const i=headers.findIndex((v:string)=>String(v||"").trim().toLowerCase()===name.toLowerCase());return i>=0?i:fallback};
   const cols={id:idx("Post #",0),platform:idx("Platform",1),title:idx("Post Title",2),caption:idx("Caption",3),hashtags:idx("Hashtags",4),date:idx("Schedule Date",5),time:idx("Schedule Time",6),type:idx("Media Type",7),link:idx("Drive Media Link",8),status:idx("Status",9),file:idx("Media File IDs",10),week:idx("Week ID",11)};
   const specs=[
