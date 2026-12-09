@@ -37,9 +37,17 @@ Deno.serve(async(req)=>{
   if(JSON.stringify(sheetCheck.values?.[0]||[])!==JSON.stringify(expectedHeaders)) throw new Error("Posts worksheet must retain the exact existing 13 headers A:M; no sheet writes were made.");
   const meta=await api("https://www.googleapis.com/drive/v3/files/"+enc(staging)+"?fields=id,name,mimeType,trashed",token);
   if(meta.mimeType!=="application/vnd.google-apps.folder"||meta.trashed)throw new Error("Configured staging folder is unavailable.");
+  let uploadParent=staging;
+  if(platform==="TikTok"){
+   const q="'"+staging.replace(/'/g,"\\'")+"' in parents and name='TIKTOK' and mimeType='application/vnd.google-apps.folder' and trashed=false";
+   const found=await api("https://www.googleapis.com/drive/v3/files?q="+enc(q)+"&pageSize=10&fields="+enc("files(id,name)"),token);
+   if((found.files||[]).length>1)throw new Error("Duplicate TIKTOK staging folders exist; upload stopped.");
+   if((found.files||[]).length===1)uploadParent=found.files[0].id;
+   else {const made=await api("https://www.googleapis.com/drive/v3/files?fields=id,name",token,"POST",{name:"TIKTOK",mimeType:"application/vnd.google-apps.folder",parents:[staging]});uploadParent=made.id;}
+  }
   const postId="PC-"+platform.toUpperCase()+"-"+new Date().toISOString().replace(/[-:.TZ]/g,"").slice(0,14)+"-"+crypto.randomUUID().slice(0,8);
   const mediaType=file.type.startsWith("video/")?"VIDEO":"IMAGE";
-  const metadata={name:postId+"-"+file.name.replace(/[\\/]/g,"_"),mimeType:file.type,parents:[staging],appProperties:{post_id:postId,platform,source:"procalculation-admin-uploader"}};
+  const metadata={name:postId+"-"+file.name.replace(/[\\/]/g,"_"),mimeType:file.type,parents:[uploadParent],appProperties:{post_id:postId,platform,source:"procalculation-admin-uploader"}};
   const boundary="pc_stage_"+crypto.randomUUID().replace(/-/g,"");
   const fileBytes=await file.arrayBuffer();
   const multipart=new Blob([
@@ -58,6 +66,6 @@ Deno.serve(async(req)=>{
    await api("https://www.googleapis.com/drive/v3/files/"+enc(uploaded.id)+"?fields=id,trashed",token,"PATCH",{trashed:true});
    throw new Error("Sheet registration failed; uploaded media was moved to Drive trash to avoid an orphan. "+String(e));
   }
-  return reply({ok:true,post_id:postId,file_id:uploaded.id,file_name:uploaded.name,folder:meta.name,platform,status:"DRAFT",message:"Media uploaded to review staging and post registered in Posts sheet. Publishing has not occurred."});
+  return reply({ok:true,post_id:postId,file_id:uploaded.id,file_name:uploaded.name,folder:platform==="TikTok"?"00_REVIEW_STAGING/TIKTOK":meta.name,platform,status:"DRAFT",message:"Media uploaded to review staging and post registered in Posts sheet. Publishing has not occurred."});
  }catch(e){return reply({error:e instanceof Error?e.message:String(e)},500)}
 });
