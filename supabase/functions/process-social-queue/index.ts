@@ -51,6 +51,9 @@ Deno.serve(async(req)=>{
   if(pendingError) throw pendingError;
   if(!pending?.length) return reply({ok:true,processed:0,results:[],message:"No queued posts to process"});
   const token=await googleToken();
+  const sheetCheck=await google("https://sheets.googleapis.com/v4/spreadsheets/"+enc(sheetId)+"/values/Posts!A1:M1",token);
+  const expectedHeaders=["Post #","Platform","Post Title","Caption","Hashtags","Schedule Date","Schedule Time","Media Type","Drive Media Link","Status","Media File IDs","Week ID","Rejection Reason"];
+  if(JSON.stringify(sheetCheck.values?.[0]||[])!==JSON.stringify(expectedHeaders)) throw new Error("Posts worksheet must retain the exact existing 13 headers A:M; no sheet writes were made.");
   const results=[];
   for(const item of pending){
     const {data:claimed,error:claimError}=await admin.from("social_content_handoff_queue")
