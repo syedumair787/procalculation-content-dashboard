@@ -32,6 +32,9 @@ Deno.serve(async(req)=>{
   const staging=Deno.env.get("GOOGLE_DRIVE_STAGING_FOLDER_ID"),sheetId=Deno.env.get("GOOGLE_SPREADSHEET_ID")||"1dulZD6bD1oEnZmAslbOt5VJlZ5zuX5V9TQT_2sNlUjg";
   if(!staging)throw new Error("Staging folder secret is not configured.");
   const token=await googleToken();
+  const sheetCheck=await api("https://sheets.googleapis.com/v4/spreadsheets/"+enc(sheetId)+"/values/Posts!A1:M1",token);
+  const expectedHeaders=["Post #","Platform","Post Title","Caption","Hashtags","Schedule Date","Schedule Time","Media Type","Drive Media Link","Status","Media File IDs","Week ID","Rejection Reason"];
+  if(JSON.stringify(sheetCheck.values?.[0]||[])!==JSON.stringify(expectedHeaders)) throw new Error("Posts worksheet must retain the exact existing 13 headers A:M; no sheet writes were made.");
   const meta=await api("https://www.googleapis.com/drive/v3/files/"+enc(staging)+"?fields=id,name,mimeType,trashed",token);
   if(meta.mimeType!=="application/vnd.google-apps.folder"||meta.trashed)throw new Error("Configured staging folder is unavailable.");
   const postId="PC-"+platform.toUpperCase()+"-"+new Date().toISOString().replace(/[-:.TZ]/g,"").slice(0,14)+"-"+crypto.randomUUID().slice(0,8);
