@@ -414,7 +414,10 @@ Deno.serve(async (req) => {
               appProperties: { ...(file.appProperties || {}), shared_source: "true" },
             });
           }
-          const copied = await gapi("https://www.googleapis.com/drive/v3/files/" + enc(file.id) + "/copy?fields=" + enc("id,name,mimeType,parents,webViewLink,appProperties"), token, "POST", {
+          const copyQuery = "'" + destination + "' in parents and trashed=false and appProperties has { key='post_id' and value='" + postId.replace(/'/g, "\\'") + "' } and appProperties has { key='source_asset_id' and value='" + file.id.replace(/'/g, "\\'") + "' }";
+          const existingCopies = await gapi("https://www.googleapis.com/drive/v3/files?q=" + enc(copyQuery) + "&pageSize=10&fields=" + enc("files(id,name,mimeType,parents,webViewLink,appProperties)"), token);
+          if ((existingCopies.files || []).length > 1) throw new Error("Multiple queue copies already exist for shared asset " + file.id + " and post " + postId + "; manual reconciliation is required.");
+          const copied = (existingCopies.files || [])[0] || await gapi("https://www.googleapis.com/drive/v3/files/" + enc(file.id) + "/copy?fields=" + enc("id,name,mimeType,parents,webViewLink,appProperties"), token, "POST", {
             name: file.name,
             parents: [destination],
             appProperties: { ...(file.appProperties || {}), post_id: postId, platform: String(row[idx.platform] || ""), week_id: weekId, source_asset_id: file.id },
