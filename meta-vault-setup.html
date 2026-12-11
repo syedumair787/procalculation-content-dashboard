@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ProCalculation · Secure Meta Vault Setup</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark}body{margin:0;background:#0b1220;color:#e8eefb;font:15px/1.5 system-ui,Arial,sans-serif;display:grid;min-height:100vh;place-items:center}.card{width:min(92vw,520px);box-sizing:border-box;background:#121e32;border:1px solid #293a55;border-radius:16px;padding:28px}h1{font-size:23px;margin:0 0 8px}p{color:#aebbd0}label{display:block;margin:16px 0 6px}input{width:100%;box-sizing:border-box;padding:12px;border:1px solid #41516b;border-radius:8px;background:#0b1424;color:#fff}button{margin-top:18px;padding:12px 16px;border:0;border-radius:8px;background:#4f7cff;color:#fff;font-weight:700;cursor:pointer}button:disabled{opacity:.55;cursor:wait}#status{margin-top:16px;padding:12px;border-radius:8px;background:#0b1424;white-space:pre-wrap;overflow-wrap:anywhere}.note{font-size:13px}.hidden{display:none}
+</style>
+</head>
+<body>
+<main class="card">
+<h1>Secure Meta token setup</h1>
+<p>This one-time step copies the four existing Meta credentials from Supabase Edge Function Secrets into Supabase Vault. It does not display or transmit their values to this page.</p>
+<div id="login">
+<label for="email">ProCalculation admin email</label><input id="email" type="email" autocomplete="username">
+<label for="password">Password</label><input id="password" type="password" autocomplete="current-password">
+<button id="signIn">Sign in securely</button>
+</div>
+<div id="run" class="hidden">
+<p id="signedIn"></p>
+<button id="migrate">Transfer credentials to Vault</button>
+<button id="signOut" type="button">Sign out</button>
+</div>
+<div id="status" role="status" aria-live="polite">Ready. Sign in with your approved Super Admin account.</div>
+<p class="note">Use only the official ProCalculation dashboard account. This page never asks for Meta access tokens, App Secret, or Supabase service-role key.</p>
+</main>
+<script>
+const SUPABASE_URL="https://ntvnnlrmwibbsloiygnn.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_WViM5atTlboYiYlxML1yJg_Z2AbjfQa";
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const $=id=>document.getElementById(id);
+function status(message){$("status").textContent=message}
+async function showSession(){
+ const {data:{session}}=await sb.auth.getSession();
+ if(!session){$("login").classList.remove("hidden");$("run").classList.add("hidden");return}
+ const {data:profile,error}=await sb.from("profiles").select("email,role,status").eq("id",session.user.id).maybeSingle();
+ if(error||!profile||profile.role!=="super_admin"||profile.status!=="approved"){
+  await sb.auth.signOut();status("Access denied. An approved Super Admin account is required.");return
+ }
+ $("login").classList.add("hidden");$("run").classList.remove("hidden");
+ $("signedIn").textContent="Signed in as "+profile.email+" · Approved Super Admin";
+ status("Authenticated. Ready to transfer credentials securely.");
+}
+$("signIn").addEventListener("click",async()=>{
+ const button=$("signIn");button.disabled=true;status("Signing in…");
+ try{const {error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});if(error)throw error;await showSession()}
+ catch(e){status("Sign-in failed: "+(e.message||"Please check your credentials."))}
+ finally{button.disabled=false}
+});
+$("migrate").addEventListener("click",async()=>{
+ const button=$("migrate");button.disabled=true;status("Transferring credentials to Supabase Vault. Please keep this page open…");
+ try{
+  const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error("Your session expired. Sign in again.");
+  const {data,error}=await sb.functions.invoke("meta-vault-bootstrap",{body:{},headers:{Authorization:"Bearer "+session.access_token}});
+  if(error)throw error;if(!data?.ok)throw new Error(data?.error||"Vault transfer failed.");
+  status("SUCCESS\nAll four credentials are now stored in Supabase Vault. No credential values were displayed.\n\nYou can close this page.");
+  button.textContent="Completed";
+ }catch(e){status("Transfer not completed: "+(e.message||"Unexpected error")+". No token values are shown here.");button.disabled=false}
+});
+$("signOut").addEventListener("click",async()=>{await sb.auth.signOut();status("Signed out.");await showSession()});
+sb.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT")showSession()});
+showSession();
+</script>
+</body>
+</html>
