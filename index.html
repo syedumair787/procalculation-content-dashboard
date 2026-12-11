@@ -372,7 +372,7 @@ async function loadInstagramAnalytics(){
   if(error)throw new Error(error.message||'The Instagram Insights request failed.');
   if(!data)throw new Error('Meta returned an empty response.');
   instagramInsightsCache=data;
-  setSocialPlatformState('instagram',data.ok===true?'Connected':'Not connected');
+  setSocialPlatformState('instagram',(data.connected===true||data.ok===true)?'Connected':'Not connected');
   const metrics=data.metrics||[],successful=metrics.filter(x=>x.ok===true).length;
   const targets={views:['igViews','total'],reach:['igReach','latest'],accounts_engaged:['igEngaged','latest'],total_interactions:['igInteractions','total'],profile_views:['igProfileViews','total'],follower_count:['igFollowers','latest'],likes:['igLikes','total'],comments:['igComments','total'],shares:['igShares','total'],saves:['igSaves','total']};
   document.getElementById('igMediaCount').textContent=Number(data.instagram?.media_count??0).toLocaleString();
@@ -380,8 +380,8 @@ async function loadInstagramAnalytics(){
   document.getElementById('igProfileLinks').textContent=metricNumber(metricByName(data,'profile_links_taps'),'total');
   Object.entries(targets).forEach(([name,[id,mode]])=>{document.getElementById(id).textContent=metricNumber(metricByName(data,name),mode)});
   renderDailyTable('igDailyRows',metrics,['views','reach','total_interactions']);
-  if(data.ok===true){status.textContent=successful===data.requested_metrics?'Connected · complete':'Partially connected · '+successful+'/'+data.requested_metrics;message.textContent=(data.instagram?.username?'Instagram account @'+data.instagram.username+'. ':'')+'Retrieved '+successful+' of '+data.requested_metrics+' requested metrics.';}
-  else{status.textContent='Metrics unavailable';message.textContent=[data.error,data.message].filter(Boolean).join(' — ');}
+  if(data.connected===true||data.ok===true){status.textContent=data.ok===true?(successful===data.requested_metrics?'Connected · complete':'Connected · partial metrics'):'Account connected · metrics unavailable';message.textContent=(data.instagram?.username?'Instagram account @'+data.instagram.username+'. ':'')+(data.ok===true?'Retrieved '+successful+' of '+data.requested_metrics+' requested metrics.':'The Instagram account identity was verified, but no account-level Insights metrics were returned. Review the metric-specific errors below.');}
+  else{status.textContent='Not connected';message.textContent=[data.error,data.message].filter(Boolean).join(' — ')||'Meta could not verify the Instagram account. Check the saved token and permissions.';}
   const failed=metrics.filter(x=>!x.ok).map(x=>x.metric+': '+x.error);
   if(failed.length)message.textContent+=' Unavailable: '+failed.join(' | ');
   metadata.textContent='Account '+(data.instagram?.id||'')+' · '+(data.instagram?.media_count??'—')+' media · '+data.period?.since+' to '+data.period?.until+' ('+(data.period?.days||'')+' days) · Retrieved '+(data.fetched_at?new Date(data.fetched_at).toLocaleString():'just now')+' · Read-only';
