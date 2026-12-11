@@ -186,7 +186,7 @@ function showWorkspacePage(page){
 function setGA4OverviewState(state,message){
  const badge=document.getElementById('ga4OverviewStatus'),note=document.getElementById('ga4OverviewMessage');
  const tone=state==='Connected'?'status-connected':state==='Connection error'?'status-error':'status-warning';
- if(badge){badge.textContent=state==='Connected'?'✓ Connected':state;badge.className='status-label '+tone;}
+ if(badge){badge.textContent=state==='Connected'?'✓ Connected':state==='Disconnected'?'Disconnected':state;badge.className='status-label '+tone;}
  const card=badge?.closest('.status-card');
  if(card){card.classList.remove('status-connected','status-warning','status-error');card.classList.add(tone);}
  if(note)note.textContent=message;
@@ -209,7 +209,7 @@ async function loadGA4Analytics(){
   metadata.textContent=(data.period||'')+' · Property '+(data.property_id||'')+' · Retrieved '+(data.fetched_at?new Date(data.fetched_at).toLocaleString():'just now')+' · Read-only';
  }catch(err){
   const reason=err.message||String(err);ga4AnalyticsCache={ok:false,error:reason,metrics:{},fetched_at:new Date().toISOString()};
-  status.textContent='Connection error';message.textContent='GA4 could not be loaded: '+reason;setGA4OverviewState('Connection error','GA4 verification failed: '+reason);
+  status.textContent='Disconnected';message.textContent='GA4 is disconnected: '+reason;setGA4OverviewState('Disconnected','GA4 is disconnected or could not be verified: '+reason);
   metadata.textContent='No analytics values were changed or fabricated. Check GA4_PROPERTY_ID, GA4_SERVICE_ACCOUNT_JSON, property access and the Google Analytics Data API.';
  }finally{button.disabled=false;button.textContent='Refresh GA4 data';}
 }
