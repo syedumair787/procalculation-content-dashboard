@@ -293,4 +293,27 @@ document.getElementById('resetPasswordForm').addEventListener('submit',async e=>
 async function logout(){await sb.auth.signOut();currentProfile=null;updateUI();showAuth('login')}
 sb.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT'){currentProfile=null;updateUI()}if(event==='PASSWORD_RECOVERY'){showRecoveryForm()}if(event==='SIGNED_IN'||event==='TOKEN_REFRESHED')setTimeout(checkAccess,0)});
 (async()=>{if(recoveryMode)showRecoveryForm();await checkAccess()})();
+
+/* Reliable delegated click handling for Facebook Insights cards. */
+document.addEventListener('click', function(event) {
+  const card = event.target && event.target.closest ? event.target.closest('#facebookPage [data-fb-detail]') : null;
+  if (!card) return;
+  event.preventDefault();
+  event.stopPropagation();
+  const category = card.getAttribute('data-fb-detail');
+  if (typeof openFacebookDetail !== 'function') {
+    const message = document.getElementById('facebookMessage');
+    if (message) message.textContent = 'Facebook detail interaction could not initialize. Please reload the dashboard.';
+    return;
+  }
+  openFacebookDetail(category);
+}, true);
+document.addEventListener('keydown', function(event) {
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  const card = event.target && event.target.closest ? event.target.closest('#facebookPage [data-fb-detail]') : null;
+  if (!card) return;
+  event.preventDefault();
+  event.stopPropagation();
+  openFacebookDetail(card.getAttribute('data-fb-detail'));
+}, true);
 </script></body></html>
