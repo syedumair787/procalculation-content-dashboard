@@ -186,7 +186,7 @@ function showWorkspacePage(page){
 function setGA4OverviewState(state,message){
  const badge=document.getElementById('ga4OverviewStatus'),note=document.getElementById('ga4OverviewMessage');
  const tone=state==='Connected'?'status-connected':state==='Connection error'?'status-error':'status-warning';
- if(badge){badge.textContent=state;badge.className='status-label '+tone;}
+ if(badge){badge.textContent=state==='Connected'?'✓ Connected':state;badge.className='status-label '+tone;}
  const card=badge?.closest('.status-card');
  if(card){card.classList.remove('status-connected','status-warning','status-error');card.classList.add(tone);}
  if(note)note.textContent=message;
