@@ -133,7 +133,7 @@ function healthPlatformData(){
  return list.map(p=>{
   if(!p.data)return {...p,state:'Not connected',coverage:'—',time:null,errors:[p.name==='LinkedIn'?'Organization authorization has not been connected.':'Platform authorization has not been connected.']};
   const items=p.kind==='metrics'?(p.data.metrics||[]):Object.entries(p.data.reports||{}).filter(([k])=>k!=='subscribedStatus').map(([name,v])=>({metric:name,...v}));
-  const good=items.filter(x=>x.ok===true).length,errors=items.filter(x=>x.ok!==true);
+  const good=items.filter(x=>x.ok===true).length,errors=items.filter(x=>x.ok!==true);if(p.data.ok!==true&&p.data.error&&!errors.length)errors.push({metric:'Connection',error:p.data.error,ok:false});
   return {...p,state:errors.length?'Partial response':'Connected',coverage:good+'/'+items.length+(p.kind==='metrics'?' metrics':' reports'),time:p.data.fetched_at||null,errors:errors.map(x=>(x.metric||x.name)+': '+(x.error||'Not returned')),items};
  });
 }
@@ -180,26 +180,33 @@ function showWorkspacePage(page){
  ['adminPanel','memberPanel','reviewPanel'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.toggle('hidden',!ops||(id==='adminPanel'&&!isAdmin)||(id==='memberPanel'&&role!=='member'));});
  if(!isOverview&&!ops&&!isGa4&&!isFacebook&&!isInstagram&&!isYouTube&&!isAudience&&!isHealth){document.getElementById('comingSoonTitle').textContent=page;document.getElementById('comingSoonDescription').textContent=workspaceDescriptions[page]||'This section is being prepared.';}
  document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
- if(isOverview){renderOverviewInsights();if(isAdmin)refreshSocialPlatformStatuses();}if(isGa4&&isAdmin)loadGA4Analytics();if(isFacebook&&isAdmin)loadFacebookAnalytics();if(isInstagram&&isAdmin)loadInstagramAnalytics();if(isYouTube&&isAdmin)loadYouTubeAnalytics();if(isAudience&&isAdmin)loadAudienceInsights();if(isHealth&&isAdmin)refreshAccountHealth(false);
+ if(isOverview){renderOverviewInsights();if(isAdmin){refreshSocialPlatformStatuses();loadGA4Analytics();}}if(isGa4&&isAdmin)loadGA4Analytics();if(isFacebook&&isAdmin)loadFacebookAnalytics();if(isInstagram&&isAdmin)loadInstagramAnalytics();if(isYouTube&&isAdmin)loadYouTubeAnalytics();if(isAudience&&isAdmin)loadAudienceInsights();if(isHealth&&isAdmin)refreshAccountHealth(false);
+}
+function setGA4OverviewState(state,message){
+ const badge=document.getElementById('ga4OverviewStatus'),note=document.getElementById('ga4OverviewMessage');
+ if(badge){badge.textContent=state;badge.className='status-label '+(state==='Connected'?'status-connected':state==='Connection error'?'status-error':'status-warning');}
+ if(note)note.textContent=message;
 }
 async function loadGA4Analytics(){
  if(!currentProfile||currentProfile.role!=='super_admin')return;
  const button=document.getElementById('ga4RefreshButton'),status=document.getElementById('ga4Status'),message=document.getElementById('ga4Message'),metadata=document.getElementById('ga4Metadata');
- button.disabled=true;button.textContent='Loading GA4…';status.textContent='Connecting';message.textContent='Requesting a read-only GA4 report for the last 30 days…';
+ button.disabled=true;button.textContent='Loading GA4…';status.textContent='Connecting';message.textContent='Requesting a read-only GA4 report for the last 30 days…';setGA4OverviewState('Checking','Running the GA4 read-only verification check.');
  try{
   const {data,error}=await sb.functions.invoke('ga4-connection-check',{body:{}});
   if(error)throw new Error(error.message||'The GA4 function request failed.');
   if(!data||data.ok!==true)throw new Error(data?.error||'GA4 returned an unsuccessful response.');
   const m=data.metrics||{};
+  ga4AnalyticsCache={ok:true,metrics:m,fetched_at:data.fetched_at||new Date().toISOString(),property_id:data.property_id,period:data.period,source:data.source};
   document.getElementById('ga4ActiveUsers').textContent=Number(m.activeUsers||0).toLocaleString();
   document.getElementById('ga4Sessions').textContent=Number(m.sessions||0).toLocaleString();
   document.getElementById('ga4Events').textContent=Number(m.eventCount||0).toLocaleString();
   document.getElementById('ga4PageViews').textContent=Number(m.screenPageViews||0).toLocaleString();
-  status.textContent='Connected';message.textContent='Live data received from Google Analytics 4.';
+  status.textContent='Connected';message.textContent='Live data received from Google Analytics 4.';setGA4OverviewState('Connected','GA4 read-only report successfully retrieved.');
   metadata.textContent=(data.period||'')+' · Property '+(data.property_id||'')+' · Retrieved '+(data.fetched_at?new Date(data.fetched_at).toLocaleString():'just now')+' · Read-only';
  }catch(err){
-  status.textContent='Connection error';message.textContent='GA4 could not be loaded: '+(err.message||String(err));
-  metadata.textContent='No analytics values were changed or fabricated. Check the service-account secret, property access and Google Analytics Data API.';
+  const reason=err.message||String(err);ga4AnalyticsCache={ok:false,error:reason,metrics:{},fetched_at:new Date().toISOString()};
+  status.textContent='Connection error';message.textContent='GA4 could not be loaded: '+reason;setGA4OverviewState('Connection error','GA4 verification failed: '+reason);
+  metadata.textContent='No analytics values were changed or fabricated. Check GA4_PROPERTY_ID, GA4_SERVICE_ACCOUNT_JSON, property access and the Google Analytics Data API.';
  }finally{button.disabled=false;button.textContent='Refresh GA4 data';}
 }
 function setDefaultAnalyticsDates(){
