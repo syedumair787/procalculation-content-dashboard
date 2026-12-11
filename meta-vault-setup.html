@@ -57,7 +57,19 @@ $("migrate").addEventListener("click",async()=>{
   if(error)throw error;if(!data?.ok)throw new Error(data?.error||"Vault transfer failed.");
   status("SUCCESS\nAll four credentials are now stored in Supabase Vault. No credential values were displayed.\n\nYou can close this page.");
   button.textContent="Completed";
- }catch(e){status("Transfer not completed: "+(e.message||"Unexpected error")+". No token values are shown here.");button.disabled=false}
+ }catch(e){
+  let detail=e.message||"Unexpected error";
+  try{
+   if(e.context && typeof e.context.json==="function"){
+    const body=await e.context.json();
+    if(body?.missing?.length) detail="Missing Edge Function secret names: "+body.missing.join(", ");
+    else if(body?.diagnostic) detail=(body.error||detail)+" ["+body.diagnostic+"]"+(body.failed_secret_name?" · "+body.failed_secret_name:"");
+    else if(body?.error) detail=body.error;
+   }
+  }catch(_){}
+  status("Transfer not completed: "+detail+". No token values are shown here.");
+  button.disabled=false
+ }
 });
 $("signOut").addEventListener("click",async()=>{await sb.auth.signOut();status("Signed out.");await showSession()});
 sb.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT")showSession()});
