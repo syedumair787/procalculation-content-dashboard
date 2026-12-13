@@ -149,6 +149,17 @@ function runDataValidation(){
   add('YouTube report structure',malformed.length?'fail':'pass',malformed.length?'Column and row lengths do not match in: '+malformed.map(x=>x[0]).join(', '):'Returned report rows match their column headers.');
   add('YouTube report coverage',bad.length?'warn':'pass',(reports.length-bad.length)+'/'+reports.length+' reports returned successfully.'+(bad.length?' Unavailable: '+bad.map(x=>x[0]+': '+(x[1]?.error||'not returned')).join(' | '):''));
  }
+ const tt=tiktokAnalyticsCache;
+ if(!tt)add('TikTok report integrity','warn','TikTok has not been authorized or refreshed in this dashboard session.');
+ else if(tt.ok!==true)add('TikTok report integrity','fail',tt.error||'TikTok response unsuccessful.');
+ else{
+  add('TikTok source response','pass','TikTok profile and video-list endpoints returned successfully.');
+  const f=freshness(tt);add('TikTok retrieval freshness',f.state,f.detail);
+  const videos=Array.isArray(tt.videos)?tt.videos:[];
+  const malformed=videos.filter(v=>!v.id||['view_count','like_count','comment_count','share_count'].some(k=>v[k]!==null&&v[k]!==undefined&&!Number.isFinite(Number(v[k]))));
+  add('TikTok video data validity',malformed.length?'fail':'pass',malformed.length+' malformed video records out of '+videos.length+' returned.');
+  add('TikTok report coverage','pass',videos.length+' recent public videos returned; profile counters shown only where the authorized scopes expose them.');
+ }
  const ga=ga4AnalyticsCache;
  if(!ga)add('Google Analytics 4','warn','No GA4 report has been retrieved in this session.');
  else if(ga.ok!==true)add('Google Analytics 4','fail',ga.error||'GA4 response unsuccessful.');
