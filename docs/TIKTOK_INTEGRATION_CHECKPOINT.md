@@ -9,8 +9,11 @@ Status: preparation only; no production deployment or live account authorization
 - The dashboard already contains a TikTok Analytics page and UI controls.
 - The Connect TikTok button currently redirects to `/functions/v1/tiktok-oauth-start`.
 - The browser calls a `tiktok-analytics` Edge Function.
-- Neither `tiktok-oauth-start` nor `tiktok-analytics` exists in the repository's current Supabase function tree. The existing button therefore points to a missing backend endpoint.
-- No TikTok OAuth callback handler or token storage implementation is present in the inspected repository.
+- The Supabase project currently has active Edge Functions named `tiktok-oauth-start`, `tiktok-oauth-callback`, and `tiktok-analytics` (all version 1).
+- The OAuth-start function expects `TIKTOK_CLIENT_KEY` and `TIKTOK_CLIENT_SECRET` Supabase secrets and redirects to TikTok Web OAuth.
+- The callback validates a one-time state via database RPCs, exchanges the authorization code server-side, verifies the profile, and stores the refresh-token bundle via a database RPC.
+- The analytics function checks the signed-in approved super-admin, refreshes the token server-side, and requests profile and public-video fields.
+- These active functions were absent from the repository's tracked `supabase/functions` source tree, so the repository and deployed backend are not yet source-aligned.
 
 ## Required official TikTok setup
 
@@ -41,8 +44,18 @@ Planned Edge Functions:
 - Do not alter Hostinger, WordPress, DNS, nameservers, or the live ProCalculation website.
 - Do not merge this branch or deploy Edge Functions to production until the callback URI, app setup, secrets, and test path are confirmed.
 
-## Current blocker
+## Current blocker and verification status
 
 The TikTok app is still in Draft and URL-prefix verification for `https://procalculation.io/` is pending. The signature file has not been placed on that domain, by explicit user instruction. GitHub Pages cannot serve a file at the root of `procalculation.io`. Therefore TikTok authorization cannot be considered ready yet.
+
+The deployed OAuth functions use the callback URI `https://ntvnnlrmwibbsloiygnn.supabase.co/functions/v1/tiktok-oauth-callback`. This exact URI must be registered in TikTok Login Kit Web settings. The app must also have Login Kit enabled, and its requested scopes must be available to the app. Do not attempt authorization until those prerequisites are confirmed.
+
+## Next implementation checks
+
+- Verify the deployed database RPCs exist and their grants restrict token/state operations to the service role.
+- Verify the `TIKTOK_CLIENT_KEY` and `TIKTOK_CLIENT_SECRET` secrets are configured without displaying their values.
+- Align the deployed function source with tracked repository source before changing or redeploying anything.
+- Test the OAuth start endpoint only after TikTok Login Kit and the exact callback URI are configured.
+- Keep all changes on this feature branch until reviewed; do not merge or deploy to the live dashboard without user approval.
 
 This branch records the implementation plan and the missing backend pieces without changing the production dashboard.
