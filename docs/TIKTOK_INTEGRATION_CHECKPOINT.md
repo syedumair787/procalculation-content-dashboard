@@ -66,3 +66,23 @@ The deployed OAuth functions use the callback URI `https://ntvnnlrmwibbsloiygnn.
 - Keep all changes on this feature branch until reviewed; do not merge or deploy to the live dashboard without user approval.
 
 This branch records the implementation plan and the missing backend pieces without changing the production dashboard.
+
+
+## Security remediation completed — 13 Dec 2026
+
+- OAuth start now requires a valid Supabase user JWT and an approved `super_admin` profile; the Edge Function platform JWT check is enabled.
+- OAuth state records now bind the one-time, 10-minute state hash to the initiating Supabase user ID. The callback consumes the state once and rechecks that the initiating user remains an approved super-admin before storing tokens.
+- The previous unbound OAuth state-store RPC overload was removed. The state RPCs are executable only by `service_role`; `anon` and `authenticated` cannot execute them.
+- TikTok refresh-token bundle records the authorizing dashboard user. Analytics checks that the current super-admin matches that owner.
+- Analytics Bearer-token parsing was corrected and platform JWT verification enabled.
+- Dashboard Connect TikTok now invokes the OAuth-start function with the current Supabase session and redirects only to the returned authorization URL.
+- Source for all three deployed Edge Functions is tracked under `supabase/functions/tiktok-*/index.ts`.
+- Supabase Edge Function versions after remediation: `tiktok-oauth-start` v5 (JWT required), `tiktok-oauth-callback` v4 (provider callback, JWT not required), `tiktok-analytics` v5 (JWT required).
+- Dashboard changes remain isolated on `feature/tiktok-oauth-integration`; no merge to the default branch or GitHub Pages deployment was performed.
+- No Hostinger, WordPress, DNS, nameserver, or live ProCalculation website changes were made.
+
+## Remaining activation checks
+
+- The TikTok developer app must have the exact redirect URI registered: `https://ntvnnlrmwibbsloiygnn.supabase.co/functions/v1/tiktok-oauth-callback`.
+- TikTok app review/permissions and the requested scopes must be approved.
+- Complete one real OAuth consent flow, then refresh TikTok Analytics in the dashboard to verify profile and video API responses. The account is not marked connected until this succeeds.
