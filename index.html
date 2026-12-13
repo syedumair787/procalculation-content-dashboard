@@ -172,7 +172,7 @@ function runDataValidation(){
  const rows=Array.isArray(reviewPosts)?reviewPosts:null;
  if(!rows)add('Publishing staging data','warn','No staging records are currently loaded.');
  else{
-  const missingId=rows.filter(p=>!p.id),missingStatus=rows.filter(p=>!p.status);
+  const missingId=rows.filter(p=>!String(p.post_id??p.id??'').trim()),missingStatus=rows.filter(p=>!String(p.status??'').trim());
   add('Publishing record integrity',missingId.length||missingStatus.length?'warn':'pass',rows.length+' records inspected; '+missingId.length+' missing IDs and '+missingStatus.length+' missing statuses.');
  }
  const counts={pass:checks.filter(x=>x.state==='pass').length,warn:checks.filter(x=>x.state==='warn').length,fail:checks.filter(x=>x.state==='fail').length};
