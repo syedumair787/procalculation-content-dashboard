@@ -50,12 +50,19 @@ The TikTok app is still in Draft and URL-prefix verification for `https://procal
 
 The deployed OAuth functions use the callback URI `https://ntvnnlrmwibbsloiygnn.supabase.co/functions/v1/tiktok-oauth-callback`. This exact URI must be registered in TikTok Login Kit Web settings. The app must also have Login Kit enabled, and its requested scopes must be available to the app. Do not attempt authorization until those prerequisites are confirmed.
 
+## Security finding requiring correction before activation
+
+- The currently deployed `tiktok-oauth-start` and `tiktok-oauth-callback` functions are public (`verify_jwt=false`). The start handler does not validate the dashboard user's Supabase session or approved super-admin role.
+- The callback stores one global TikTok token bundle, not a token bundle explicitly bound to the initiating approved administrator. A public caller could potentially initiate a separate OAuth flow and replace the dashboard's single connected TikTok account.
+- The four database RPCs were checked: their execute privileges are restricted to `postgres` and `service_role`, which is appropriate for the function-only token/state access path.
+- Do not use the current OAuth flow for a production account connection until the start/callback flow is redesigned to bind authorization to an authenticated admin session and the intended account, with single-use state, and then tested.
+
 ## Next implementation checks
 
-- Verify the deployed database RPCs exist and their grants restrict token/state operations to the service role.
 - Verify the `TIKTOK_CLIENT_KEY` and `TIKTOK_CLIENT_SECRET` secrets are configured without displaying their values.
 - Align the deployed function source with tracked repository source before changing or redeploying anything.
-- Test the OAuth start endpoint only after TikTok Login Kit and the exact callback URI are configured.
+- Redesign OAuth start to require an authenticated approved super-admin and bind the callback state to that session; store tokens with explicit account ownership.
+- Test only after TikTok Login Kit and the exact callback URI are configured.
 - Keep all changes on this feature branch until reviewed; do not merge or deploy to the live dashboard without user approval.
 
 This branch records the implementation plan and the missing backend pieces without changing the production dashboard.
