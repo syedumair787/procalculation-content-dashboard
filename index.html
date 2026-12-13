@@ -661,9 +661,18 @@ function closeYouTubeVideoDetail(){document.getElementById('ytVideoDetail').clas
 function ytRenderReports(){const root=document.getElementById('ytReportTables'),keys=[['daily','Daily report'],['videos','Video report'],['trafficSources','Traffic sources'],['countries','Geography / countries'],['devices','Device types'],['subscribedStatus','Subscribed status']];root.innerHTML=keys.map(([key,title])=>{const r=ytReport(key);if(!r)return '';if(!r.ok)return '<div class="fb-detail-chart-card"><h3>'+title+'</h3><div class="fb-empty">Not returned by YouTube: '+esc(r.error||'Unavailable')+'</div></div>';const heads=r.columnHeaders||[],rows=r.rows||[];return '<div class="fb-detail-chart-card"><h3>'+title+' <span class="small muted">('+rows.length+' rows)</span></h3><div class="table-wrap"><table class="analytics-table"><thead><tr>'+heads.map(h=>'<th>'+esc(h.name)+(h.columnType?' · '+esc(h.columnType):'')+'</th>').join('')+'</tr></thead><tbody>'+(rows.length?rows.map(row=>'<tr>'+row.map(v=>'<td>'+esc(v===null?'—':v)+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+Math.max(1,heads.length)+'">No rows returned for this period.</td></tr>')+'</tbody></table></div></div>'}).join('')}
 
 async function connectTikTok(){
- if(!currentProfile||currentProfile.role!=='super_admin'){alert('Approved Super Admin access required.');return}
- const button=document.getElementById('tiktokConnectButton');button.disabled=true;button.textContent='Opening TikTok…';
- try{window.location.href=SUPABASE_URL+'/functions/v1/tiktok-oauth-start'}catch(e){button.disabled=false;button.textContent='Connect TikTok account';document.getElementById('tiktokMessage').textContent=e.message||'Could not start TikTok authorization.'}
+ if(!currentProfile||currentProfile.role!=='super_admin'||currentProfile.status!=='approved'){alert('Approved Super Admin access required.');return}
+ const button=document.getElementById('tiktokConnectButton'),message=document.getElementById('tiktokMessage');
+ button.disabled=true;button.textContent='Opening TikTok…';message.textContent='Verifying dashboard access and preparing secure authorization…';
+ try{
+  const {data,error}=await sb.functions.invoke('tiktok-oauth-start',{body:{}});
+  if(error)throw new Error(error.message||'TikTok authorization could not be started.');
+  if(!data?.ok||!data.authorization_url)throw new Error(data?.error||'TikTok did not return an authorization link.');
+  window.location.assign(data.authorization_url);
+ }catch(e){
+  button.disabled=false;button.textContent='Connect TikTok account';
+  message.textContent=e.message||'Could not start TikTok authorization.';
+ }
 }
 function ttNum(v){return v===null||v===undefined?'Not returned':Number(v).toLocaleString()}
 function renderTikTokVideos(videos){
