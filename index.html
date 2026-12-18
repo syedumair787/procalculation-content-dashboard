@@ -315,7 +315,7 @@ function ga4MetricIndex(r,name){return ga4Headers(r,'metrics').findIndex(x=>x.na
 function ga4DrawLine(rootId,keys){
  const root=document.getElementById(rootId),r=ga4Report('daily');if(!root)return;root.classList.add('ga4-chart');
  if(!r?.ok||!r.rows?.length){root.innerHTML='<div class="fb-empty">Daily traffic report unavailable: '+esc(r?.error||'No daily rows returned')+'</div>';return}
- const rows=ga4Rows(r),ix=ga4Headers(r,'dimensions').findIndex(x=>x.name==='date'),series=keys.map(k=>({name:k.label,index:ga4MetricIndex(r,k.metric),color:k.color})).filter(x=>x.index>=0);
+ const ix=ga4Headers(r,'dimensions').findIndex(x=>x.name==='date'),rows=ga4Rows(r).sort((a,b)=>String(a.d[ix]||'').localeCompare(String(b.d[ix]||''))),series=keys.map(k=>({name:k.label,index:ga4MetricIndex(r,k.metric),color:k.color})).filter(x=>x.index>=0);
  if(ix<0||!series.length){root.innerHTML='<div class="fb-empty">The daily report did not return the expected date and metric fields.</div>';return}
  const w=1040,h=300,l=62,rr=24,t=24,b=42,pw=w-l-rr,ph=h-t-b,max=Math.max(1,...rows.flatMap(x=>series.map(s=>Number(x.m[s.index])||0))),ticks=4;
  let grid='';for(let n=0;n<=ticks;n++){const y=t+ph*n/ticks,val=Math.round(max*(1-n/ticks));grid+='<line class="ga4-chart-grid" x1="'+l+'" y1="'+y+'" x2="'+(w-rr)+'" y2="'+y+'"/><text class="ga4-axis" x="'+(l-10)+'" y="'+(y+4)+'" text-anchor="end">'+val.toLocaleString()+'</text>'}
