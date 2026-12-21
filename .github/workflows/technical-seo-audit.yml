@@ -18,24 +18,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 1
+      - name: Download read-only crawler (no Git checkout required)
+        run: |
+          mkdir -p scripts seo-data
+          curl -fsSL https://raw.githubusercontent.com/syedumair787/procalculation-content-dashboard/main/scripts/technical_seo_audit.py -o scripts/technical_seo_audit.py
       - name: Run read-only public website audit
         env:
           SEO_SITE_URL: https://procalculation.io
           SEO_MAX_PAGES: "300"
         run: python3 scripts/technical_seo_audit.py
-      - name: Publish audit data for dashboard
+      - name: Publish audit report through GitHub API
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add seo-data/latest.json
-          if git diff --cached --quiet; then
-            echo "Audit report unchanged; no commit needed."
+          CONTENT="$(base64 -w 0 seo-data/latest.json)"
+          API="https://api.github.com/repos/syedumair787/procalculation-content-dashboard/contents/seo-data/latest.json"
+          EXISTING="$(curl -sS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "$API?ref=main")"
+          SHA="$(echo "$EXISTING" | jq -r '.sha // empty')"
+          if [ -n "$SHA" ]; then
+            jq -n --arg message "Update automated technical SEO audit" --arg content "$CONTENT" --arg branch "main" --arg sha "$SHA" '{message:$message,content:$content,branch:$branch,sha:$sha}' > payload.json
           else
-            git commit -m "Update automated technical SEO audit"
-            git push
+            jq -n --arg message "Add automated technical SEO audit report" --arg content "$CONTENT" --arg branch "main" '{message:$message,content:$content,branch:$branch}' > payload.json
           fi
+          curl -fsS -X PUT -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28" "$API" --data-binary @payload.json
