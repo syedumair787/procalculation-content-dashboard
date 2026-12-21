@@ -328,7 +328,7 @@ function pcsiPages(){return pcsiAuditCache?.pages||[]}
 function pcsiEsc(v){return esc(v)}
 function pcsiPanel(title,body){return '<div class="panel"><h3>'+pcsiEsc(title)+'</h3>'+body+'</div>'}
 function pcsiTable(headers,rows){return '<div class="table-wrap"><table class="analytics-table"><thead><tr>'+headers.map(x=>'<th>'+pcsiEsc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
-function pcsiBtn(label,fn,cls='primary'){return '<button class="'+cls+'" type="button" onclick="'+fn+'">'+pcsiEsc(label)+'</button>'}
+function pcsiBtn(label,fn,cls='primary'){return '<button class="'+cls+'" type="button" onclick="'+String(fn).replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'">'+pcsiEsc(label)+'</button>'}
 function pcsiLink(url,label){return '<a href="'+pcsiEsc(url)+'" target="_blank" rel="noopener">'+pcsiEsc(label||url)+'</a>'}
 function pcsiStore(key,value){try{localStorage.setItem('pcsi_'+key,JSON.stringify(value));return true}catch(e){return false}}
 function pcsiRead(key,fallback=[]){try{return JSON.parse(localStorage.getItem('pcsi_'+key)||'null')??fallback}catch(e){return fallback}}
