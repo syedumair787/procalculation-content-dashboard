@@ -160,6 +160,19 @@ main{max-width:1250px;margin:auto;padding:35px 22px}.intro h1{font-size:32px;mar
 <article class="card"><div class="body"><strong>Competitors & Authority</strong><p>Competitor gaps, backlink monitoring, international SEO and AI-search visibility.</p><span class="status-label status-warning">Data coverage to validate</span></div></article>
 </div></div>
 <div class="empty"><strong>Safety mode is active.</strong><br>PCSI does not currently change WordPress content, metadata, settings or calculator formulas. Proposed changes will require explicit approval.</div>
+<div id="seoTechnicalAudit" class="panel hidden" style="margin:16px 0">
+<div class="fb-heading-row"><div><h2>Technical SEO Audit</h2><p class="muted">Read-only crawl of public ProCalculation pages. Latest scheduled report is shown below.</p></div><button class="primary" id="seoAuditRefresh" type="button" onclick="loadTechnicalSeoReport()">Refresh audit report</button></div>
+<div id="seoAuditStatus" class="status-chip">Waiting for first audit</div>
+<div class="overview-grid" id="seoAuditKpis">
+<article class="overview-card"><span class="small">Pages crawled</span><strong id="seoPagesCrawled">—</strong></article>
+<article class="overview-card"><span class="small">Errors</span><strong id="seoErrors">—</strong></article>
+<article class="overview-card"><span class="small">Warnings</span><strong id="seoWarnings">—</strong></article>
+<article class="overview-card"><span class="small">Informational</span><strong id="seoInfo">—</strong></article>
+</div>
+<p class="small" id="seoAuditGenerated">No audit report has been loaded.</p>
+<div id="seoAuditIssues" class="empty">The first GitHub Actions audit must run before findings appear here.</div>
+<p class="small muted" id="seoAuditLimits">The crawler checks sitemap-discovered public pages only. It does not measure rankings, Core Web Vitals, backlinks or Google indexing.</p>
+</div>
 </section>
 </main>
 <script>
@@ -324,6 +337,7 @@ function showWorkspacePage(page){
  if(isYouTube&&!isAdmin){const c=document.getElementById('comingSoonPage');c.classList.remove('hidden');c.style.display='block';document.getElementById('comingSoonTitle').textContent='YouTube Analytics access required';document.getElementById('comingSoonDescription').textContent='This account is approved, but its profile role is '+(role||'unknown')+'. YouTube analytics requires the Super Admin role.';}
  ['adminPanel','memberPanel','reviewPanel'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.toggle('hidden',!ops||(id==='adminPanel'&&!isAdmin)||(id==='memberPanel'&&role!=='member'));});
  if(isSeoPage&&isAdmin){const t=document.getElementById('seoPageTitle'),d=document.getElementById('seoPageDescription');if(t)t.textContent=page.replace('SEO: ','');if(d)d.textContent=page==='SEO: Overview'?'A unified control centre for search visibility, technical health, content and growth.':'This workspace is planned for '+page.replace('SEO: ','')+'. Data integrations and automation will be enabled after validation.';}
+ const seoAuditPanel=document.getElementById('seoTechnicalAudit');if(seoAuditPanel){seoAuditPanel.classList.toggle('hidden',!(isSeoPage&&page==='SEO: Technical SEO'&&isAdmin));}if(isSeoPage&&page==='SEO: Technical SEO'&&isAdmin){loadTechnicalSeoReport();}
  if(!isOverview&&!ops&&!isGa4&&!isStats&&!isFacebook&&!isInstagram&&!isYouTube&&!isTikTok&&!isAudience&&!isHealth&&!isAIReports&&!isRecommendations&&!isExport&&!isContentIntel&&!isSeoPage){document.getElementById('comingSoonTitle').textContent=page;document.getElementById('comingSoonDescription').textContent=workspaceDescriptions[page]||'This section is being prepared.';}
  document.querySelectorAll('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
  if(isOverview){renderOverviewInsights();if(isAdmin){refreshSocialPlatformStatuses();loadGA4Analytics();}}if(isStats&&isAdmin)loadStatisticsComparisons();if(isContentIntel&&isAdmin){ciDefaultDates();loadContentIntelligence();}if(isGa4&&isAdmin)loadGA4Analytics();if(isFacebook&&isAdmin)loadFacebookAnalytics();if(isInstagram&&isAdmin)loadInstagramAnalytics();if(isYouTube&&isAdmin)loadYouTubeAnalytics();if(isTikTok&&isAdmin)loadTikTokAnalytics();if(isAudience&&isAdmin)loadAudienceInsights();if(isHealth&&isAdmin)refreshAccountHealth(false);if((isAIReports||isRecommendations||isExport)&&isAdmin){ga4DefaultDates();if(!document.getElementById('reportSince').value)document.getElementById('reportSince').value=document.getElementById('ga4Since').value;if(!document.getElementById('reportUntil').value)document.getElementById('reportUntil').value=document.getElementById('ga4Until').value;if(!document.getElementById('recommendationSince').value)document.getElementById('recommendationSince').value=document.getElementById('ga4Since').value;if(!document.getElementById('recommendationUntil').value)document.getElementById('recommendationUntil').value=document.getElementById('ga4Until').value;if(!document.getElementById('exportSince').value)document.getElementById('exportSince').value=document.getElementById('ga4Since').value;if(!document.getElementById('exportUntil').value)document.getElementById('exportUntil').value=document.getElementById('ga4Until').value;}
@@ -939,4 +953,28 @@ async function loadContentIntelligence(){
  finally{btn.disabled=false;btn.textContent='Analyse content';}
 }
 
+
+async function loadTechnicalSeoReport(){
+ const status=document.getElementById('seoAuditStatus'),issues=document.getElementById('seoAuditIssues'),btn=document.getElementById('seoAuditRefresh');
+ if(!status||!issues)return;
+ if(btn){btn.disabled=true;btn.textContent='Loading report…';}
+ status.textContent='Loading latest report';
+ try{
+  const response=await fetch('./seo-data/latest.json?ts='+Date.now(),{cache:'no-store'});
+  if(!response.ok)throw new Error(response.status===404?'The first audit has not run yet. Start the “ProCalculation Technical SEO Audit” workflow in GitHub Actions.':'Audit report request failed (HTTP '+response.status+').');
+  const data=await response.json(),summary=data.issues_summary||{};
+  document.getElementById('seoPagesCrawled').textContent=Number(data.pages_crawled||0).toLocaleString();
+  document.getElementById('seoErrors').textContent=Number(summary.error||0).toLocaleString();
+  document.getElementById('seoWarnings').textContent=Number(summary.warning||0).toLocaleString();
+  document.getElementById('seoInfo').textContent=Number(summary.info||0).toLocaleString();
+  document.getElementById('seoAuditGenerated').textContent='Generated '+new Date(data.generated_at).toLocaleString()+' · '+Number(data.pages_discovered||0)+' sitemap URLs discovered · crawler '+(data.crawler_version||'unknown');
+  const list=(data.issues||[]).slice(0,100);
+  if(!list.length){issues.innerHTML='<div class="empty">No issues were returned for the crawled pages.</div>';}
+  else{issues.innerHTML='<div class="table-wrap"><table class="analytics-table"><thead><tr><th>Severity</th><th>Issue</th><th>Page</th><th>Finding</th></tr></thead><tbody>'+list.map(x=>'<tr><td>'+esc(String(x.severity||'').toUpperCase())+'</td><td>'+esc(x.code||'')+'</td><td><a href="'+esc(x.url||'#')+'" target="_blank" rel="noopener">'+esc(x.url||'')+'</a></td><td>'+esc(x.message||'')+'</td></tr>').join('')+'</tbody></table></div>'+(data.issues.length>100?'<p class="small">Showing first 100 of '+data.issues.length+' findings.</p>':'');}
+  status.textContent='Audit data loaded · read-only';status.style.background='#123d34';status.style.color='#75e3b4';
+  const lim=(data.limitations||[]).join(' ');
+  document.getElementById('seoAuditLimits').textContent=lim;
+ }catch(e){status.textContent='Audit report unavailable';status.style.background='#44351d';status.style.color='#f5ce83';issues.innerHTML='<div class="empty">'+esc(e.message||String(e))+'</div>';}
+ finally{if(btn){btn.disabled=false;btn.textContent='Refresh audit report';}}
+}
 </script></body></html>
