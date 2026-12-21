@@ -1,0 +1,761 @@
+{
+  "site": "https://procalculation.io",
+  "generated_at": "2026-12-21T15:24:12.525520+00:00",
+  "crawler_version": "1.0.0",
+  "pages_discovered": 31,
+  "pages_crawled": 31,
+  "issues_summary": {
+    "error": 0,
+    "warning": 15,
+    "info": 0
+  },
+  "issue_count": 15,
+  "pages": [
+    {
+      "url": "https://procalculation.io/how-to-improve-your-gpa-10-practical-strategies-for-college-students/",
+      "final_url": "https://procalculation.io/how-to-improve-your-gpa-10-practical-strategies-for-college-students/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "title": "How to Improve Your GPA: 10 Practical Strategies for College Students - ProCalculation",
+      "title_length": 86,
+      "meta_description": "A low GPA does not necessarily mean your academic goals are out of reach. In many cases, improving your GPA is possible with better planning, consistent study",
+      "description_length": 158,
+      "canonical": "https://procalculation.io/how-to-improve-your-gpa-10-practical-strategies-for-college-students/",
+      "h1_count": 1,
+      "h2_count": 17,
+      "images": 6,
+      "images_missing_alt": 0,
+      "internal_links": 29,
+      "structured_data_blocks": 1,
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "long_title",
+          "message": "Title is longer than 60 characters."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io/ects-to-us-credits-conversion-a-complete-guide-for-students/",
+      "final_url": "https://procalculation.io/ects-to-us-credits-conversion-a-complete-guide-for-students/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "title": "ECTS to US Credits Conversion: A Complete Guide for Students - ProCalculation",
+      "title_length": 77,
+      "meta_description": "If you're planning to study abroad or transfer between European and American universities, you may encounter two different credit systems: ECTS credits and US",
+      "description_length": 158,
+      "canonical": "https://procalculation.io/ects-to-us-credits-conversion-a-complete-guide-for-students/",
+      "h1_count": 1,
+      "h2_count": 12,
+      "images": 6,
+      "images_missing_alt": 0,
+      "internal_links": 30,
+      "structured_data_blocks": 1,
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "long_title",
+          "message": "Title is longer than 60 characters."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io/what-gpa-do-i-need-how-to-calculate-your-target-gpa/",
+      "final_url": "https://procalculation.io/what-gpa-do-i-need-how-to-calculate-your-target-gpa/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "title": "What GPA Do I Need? How to Calculate Your Target GPA - ProCalculation",
+      "title_length": 69,
+      "meta_description": "You've checked your current CGPA and decided where you want it to be. The next question is usually:",
+      "description_length": 99,
+      "canonical": "https://procalculation.io/what-gpa-do-i-need-how-to-calculate-your-target-gpa/",
+      "h1_count": 1,
+      "h2_count": 9,
+      "images": 6,
+      "images_missing_alt": 0,
+      "internal_links": 30,
+      "structured_data_blocks": 1,
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "long_title",
+          "message": "Title is longer than 60 characters."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io/how-to-calculate-gpa-a-simple-step-by-step-guide-for-students/",
+      "final_url": "https://procalculation.io/how-to-calculate-gpa-a-simple-step-by-step-guide-for-students/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "title": "How to Calculate GPA: A Simple Step-by-Step Guide for Students - ProCalculation",
+      "title_length": 79,
+      "meta_description": "Your Grade Point Average (GPA) is one of the most common ways schools, colleges, and universities summarize academic performance. Whether you are checking",
+      "description_length": 154,
+      "canonical": "https://procalculation.io/how-to-calculate-gpa-a-simple-step-by-step-guide-for-students/",
+      "h1_count": 1,
+      "h2_count": 9,
+      "images": 6,
+      "images_missing_alt": 0,
+      "internal_links": 29,
+      "structured_data_blocks": 1,
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "long_title",
+          "message": "Title is longer than 60 characters."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io/",
+      "final_url": "https://procalculation.io/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "title": "Landing Page - ProCalculation",
+      "title_length": 29,
+      "meta_description": "ProCalculation academic tools",
+      "description_length": 29,
+      "canonical": "https://procalculation.io/",
+      "h1_count": 1,
+      "h2_count": 5,
+      "images": 4,
+      "images_missing_alt": 0,
+      "internal_links": 48,
+      "structured_data_blocks": 2,
+      "issues": []
+    },
+    {
+      "url": "https://procalculation.io/final-grade-calculator/",
+      "final_url": "https://procalculation.io/final-grade-calculator/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "title": "Final Grade Calculator - ProCalculation",
+      "title_length": 39,
+      "meta_description": "Home › Tools › Grade Planning › Final Grade",
+      "description_length": 43,
+      "canonical": "https://procalculation.io/final-grade-calculator/",
+      "h1_count": 1,
+      "h2_count": 11,
+      "images": 4,
+      "images_missing_alt": 0,
+      "internal_links": 40,
+      "structured_data_blocks": 1,
+      "issues": []
+    },
+    {
+      "url": "https://procalculation.io/contact-us/",
+      "final_url": "https://procalculation.io/contact-us/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "title": "Contact Us - ProCalculation",
+      "title_length": 27,
+      "meta_description": "Have a question, spotted an issue, or want to suggest a new academic tool? Send the ProCalculation team a message and include as much useful detail as you can.",
+      "description_length": 159,
+      "canonical": "https://procalculation.io/contact-us/",
+      "h1_count": 1,
+      "h2_count": 6,
+      "images": 5,
+      "images_missing_alt": 0,
+      "internal_links": 29,
+      "structured_data_blocks": 1,
+      "issues": []
+    },
+    {
+      "url": "https://procalculation.io/about-us/",
+      "final_url": "https://procalculation.io/about-us/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "title": "About Us - ProCalculation",
+      "title_length": 25,
+      "meta_description": "ProCalculation gives students practical tools for understanding grades, planning academic goals, and making informed decisions throughout the semester.",
+      "description_length": 151,
+      "canonical": "https://procalculation.io/about-us/",
+      "h1_count": 1,
+      "h2_count": 5,
+      "images": 4,
+      "images_missing_alt": 0,
+      "internal_links": 29,
+      "structured_data_blocks": 1,
+      "issues": []
+    },
+    {
+      "url": "https://procalculation.io/tools/",
+      "final_url": "https://procalculation.io/tools/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "title": "Tools - ProCalculation",
+      "title_length": 22,
+      "meta_description": "Home › Tools",
+      "description_length": 12,
+      "canonical": "https://procalculation.io/tools/",
+      "h1_count": 1,
+      "h2_count": 14,
+      "images": 4,
+      "images_missing_alt": 0,
+      "internal_links": 53,
+      "structured_data_blocks": 1,
+      "issues": []
+    },
+    {
+      "url": "https://procalculation.io/terms/",
+      "final_url": "https://procalculation.io/terms/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "title": "Terms of Service - ProCalculation",
+      "title_length": 33,
+      "meta_description": "By accessing or using ProCalculation (https://procalculation.io), you agree to be bound by these Terms of Service. If you do not agree with any part of these",
+      "description_length": 157,
+      "canonical": "https://procalculation.io/terms/",
+      "h1_count": 1,
+      "h2_count": 8,
+      "images": 4,
+      "images_missing_alt": 0,
+      "internal_links": 27,
+      "structured_data_blocks": 1,
+      "issues": []
+    },
+    {
+      "url": "https://procalculation.io/privacy-policy/",
+      "final_url": "https://procalculation.io/privacy-policy/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "title": "Privacy Policy - ProCalculation",
+      "title_length": 31,
+      "meta_description": "Welcome to ProCalculation (accessible at https://procalculation.io). We respect your privacy and are committed to protecting any personal and academic data",
+      "description_length": 155,
+      "canonical": "https://procalculation.io/privacy-policy/",
+      "h1_count": 1,
+      "h2_count": 7,
+      "images": 4,
+      "images_missing_alt": 0,
+      "internal_links": 28,
+      "structured_data_blocks": 1,
+      "issues": []
+    },
+    {
+      "url": "https://procalculation.io/gpa-calculator/",
+      "final_url": "https://procalculation.io/gpa-calculator/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "title": "GPA Calculator - ProCalculation",
+      "title_length": 31,
+      "meta_description": "Calculate your GPA from courses, credits and grades. This is the main GPA page — Weighted, Unweighted and Semester modes use the same engine with",
+      "description_length": 145,
+      "canonical": "https://procalculation.io/gpa-calculator/",
+      "h1_count": 1,
+      "h2_count": 9,
+      "images": 4,
+      "images_missing_alt": 0,
+      "internal_links": 32,
+      "structured_data_blocks": 1,
+      "issues": []
+    },
+    {
+      "url": "https://procalculation.io/academic-standing-checker/",
+      "final_url": "https://procalculation.io/academic-standing-checker/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "title": "Academic Standing Checker - ProCalculation",
+      "title_length": 42,
+      "meta_description": "Check good standing, warning, probation risk or below-requirement status using GPA thresholds you enter.",
+      "description_length": 104,
+      "canonical": "https://procalculation.io/academic-standing-checker/",
+      "h1_count": 1,
+      "h2_count": 9,
+      "images": 4,
+      "images_missing_alt": 0,
+      "internal_links": 32,
+      "structured_data_blocks": 1,
+      "issues": []
+    },
+    {
+      "url": "https://procalculation.io/credit-converter/",
+      "final_url": "https://procalculation.io/credit-converter/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "title": "Credit Converter - ProCalculation",
+      "title_length": 33,
+      "meta_description": "Convert between ECTS and local university credits for transfer, study abroad and academic planning.",
+      "description_length": 99,
+      "canonical": "https://procalculation.io/credit-converter/",
+      "h1_count": 1,
+      "h2_count": 9,
+      "images": 4,
+      "images_missing_alt": 0,
+      "internal_links": 32,
+      "structured_data_blocks": 1,
+      "issues": []
+    },
+    {
+      "url": "https://procalculation.io/scholarship-gpa-tracker/",
+      "final_url": "https://procalculation.io/scholarship-gpa-tracker/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "title": "Scholarship GPA Tracker - ProCalculation",
+      "title_length": 40,
+      "meta_description": "One primary calculator only. Related tools appear as links below.",
+      "description_length": 65,
+      "canonical": "https://procalculation.io/scholarship-gpa-tracker/",
+      "h1_count": 1,
+      "h2_count": 10,
+      "images": 4,
+      "images_missing_alt": 0,
+      "internal_links": 32,
+      "structured_data_blocks": 1,
+      "issues": []
+    },
+    {
+      "url": "https://procalculation.io/class-rank-calculator/",
+      "final_url": "https://procalculation.io/class-rank-calculator/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "title": "Class Rank Calculator - ProCalculation",
+      "title_length": 38,
+      "meta_description": "Calculate your approximate percentile based on your class rank and class size.",
+      "description_length": 78,
+      "canonical": "https://procalculation.io/class-rank-calculator/",
+      "h1_count": 1,
+      "h2_count": 10,
+      "images": 4,
+      "images_missing_alt": 0,
+      "internal_links": 32,
+      "structured_data_blocks": 1,
+      "issues": []
+    },
+    {
+      "url": "https://procalculation.io/grade-converter/",
+      "final_url": "https://procalculation.io/grade-converter/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "title": "Grade Converter - ProCalculation",
+      "title_length": 32,
+      "meta_description": "Convert between percentage, GPA, CGPA and letter grades using a selected grading scale. Pick a conversion above, enter your grade, and get an instant result",
+      "description_length": 156,
+      "canonical": "https://procalculation.io/grade-converter/",
+      "h1_count": 1,
+      "h2_count": 9,
+      "images": 4,
+      "images_missing_alt": 0,
+      "internal_links": 32,
+      "structured_data_blocks": 1,
+      "issues": []
+    },
+    {
+      "url": "https://procalculation.io/target-gpa-planner/",
+      "final_url": "https://procalculation.io/target-gpa-planner/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "title": "Target GPA Planner - ProCalculation",
+      "title_length": 35,
+      "meta_description": "One primary calculator only. Related tools appear as links below.",
+      "description_length": 65,
+      "canonical": "https://procalculation.io/target-gpa-planner/",
+      "h1_count": 1,
+      "h2_count": 10,
+      "images": 4,
+      "images_missing_alt": 0,
+      "internal_links": 32,
+      "structured_data_blocks": 1,
+      "issues": []
+    },
+    {
+      "url": "https://procalculation.io/cgpa-calculator/",
+      "final_url": "https://procalculation.io/cgpa-calculator/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "title": "CGPA Calculator - ProCalculation",
+      "title_length": 32,
+      "meta_description": "One primary calculator only. Related tools appear as links below.",
+      "description_length": 65,
+      "canonical": "https://procalculation.io/cgpa-calculator/",
+      "h1_count": 1,
+      "h2_count": 11,
+      "images": 4,
+      "images_missing_alt": 0,
+      "internal_links": 32,
+      "structured_data_blocks": 1,
+      "issues": []
+    },
+    {
+      "url": "https://procalculation.io/blogs/",
+      "final_url": "https://procalculation.io/blogs/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "title": "Blogs - ProCalculation",
+      "title_length": 22,
+      "meta_description": "Explore practical guides about GPA, grades, academic planning, credit systems, scholarships, and the calculations students use throughout university.",
+      "description_length": 149,
+      "canonical": "https://procalculation.io/blogs/",
+      "h1_count": 1,
+      "h2_count": 2,
+      "images": 4,
+      "images_missing_alt": 0,
+      "internal_links": 26,
+      "structured_data_blocks": 1,
+      "issues": []
+    },
+    {
+      "url": "https://procalculation.io/ects-to-credits-converter/",
+      "final_url": "https://procalculation.io/ects-to-credits-converter/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "title": "ECTS to Credits Converter - ProCalculation",
+      "title_length": 42,
+      "meta_description": "",
+      "description_length": 0,
+      "canonical": "https://procalculation.io/ects-to-credits-converter/",
+      "h1_count": 1,
+      "h2_count": 2,
+      "images": 5,
+      "images_missing_alt": 0,
+      "internal_links": 26,
+      "structured_data_blocks": 1,
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "missing_meta_description",
+          "message": "Missing meta description."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io/unweighted-gpa-only/",
+      "final_url": "https://procalculation.io/unweighted-gpa-only/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "title": "Unweighted GPA - ProCalculation",
+      "title_length": 31,
+      "meta_description": "",
+      "description_length": 0,
+      "canonical": "https://procalculation.io/unweighted-gpa-only/",
+      "h1_count": 1,
+      "h2_count": 2,
+      "images": 5,
+      "images_missing_alt": 0,
+      "internal_links": 26,
+      "structured_data_blocks": 1,
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "missing_meta_description",
+          "message": "Missing meta description."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io/credits-to-ects-converter/",
+      "final_url": "https://procalculation.io/credits-to-ects-converter/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "title": "Credits to ECTS Converter - ProCalculation",
+      "title_length": 42,
+      "meta_description": "",
+      "description_length": 0,
+      "canonical": "https://procalculation.io/credits-to-ects-converter/",
+      "h1_count": 1,
+      "h2_count": 2,
+      "images": 5,
+      "images_missing_alt": 0,
+      "internal_links": 26,
+      "structured_data_blocks": 1,
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "missing_meta_description",
+          "message": "Missing meta description."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io/cumulative-gpa-calculator/",
+      "final_url": "https://procalculation.io/cumulative-gpa-calculator/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "title": "Cumulative GPA Calculator - ProCalculation",
+      "title_length": 42,
+      "meta_description": "",
+      "description_length": 0,
+      "canonical": "https://procalculation.io/cumulative-gpa-calculator/",
+      "h1_count": 1,
+      "h2_count": 2,
+      "images": 5,
+      "images_missing_alt": 0,
+      "internal_links": 26,
+      "structured_data_blocks": 1,
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "missing_meta_description",
+          "message": "Missing meta description."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io/weighted-gpa-only/",
+      "final_url": "https://procalculation.io/weighted-gpa-only/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "title": "Weighted GPA - ProCalculation",
+      "title_length": 29,
+      "meta_description": "",
+      "description_length": 0,
+      "canonical": "https://procalculation.io/weighted-gpa-only/",
+      "h1_count": 1,
+      "h2_count": 2,
+      "images": 5,
+      "images_missing_alt": 0,
+      "internal_links": 26,
+      "structured_data_blocks": 1,
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "missing_meta_description",
+          "message": "Missing meta description."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io/gpa-to-percentage/",
+      "final_url": "https://procalculation.io/gpa-to-percentage/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "title": "GPA to Percentage - ProCalculation",
+      "title_length": 34,
+      "meta_description": "",
+      "description_length": 0,
+      "canonical": "https://procalculation.io/gpa-to-percentage/",
+      "h1_count": 1,
+      "h2_count": 2,
+      "images": 5,
+      "images_missing_alt": 0,
+      "internal_links": 26,
+      "structured_data_blocks": 1,
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "missing_meta_description",
+          "message": "Missing meta description."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io/semester-gpa-calculator/",
+      "final_url": "https://procalculation.io/semester-gpa-calculator/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "title": "Raise Your GPA Calculator - ProCalculation",
+      "title_length": 42,
+      "meta_description": "",
+      "description_length": 0,
+      "canonical": "https://procalculation.io/semester-gpa-calculator/",
+      "h1_count": 1,
+      "h2_count": 2,
+      "images": 5,
+      "images_missing_alt": 0,
+      "internal_links": 26,
+      "structured_data_blocks": 1,
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "missing_meta_description",
+          "message": "Missing meta description."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io/percentage-to-gpa/",
+      "final_url": "https://procalculation.io/percentage-to-gpa/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "title": "Percentage to GPA - ProCalculation",
+      "title_length": 34,
+      "meta_description": "",
+      "description_length": 0,
+      "canonical": "https://procalculation.io/percentage-to-gpa/",
+      "h1_count": 1,
+      "h2_count": 2,
+      "images": 5,
+      "images_missing_alt": 0,
+      "internal_links": 26,
+      "structured_data_blocks": 1,
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "missing_meta_description",
+          "message": "Missing meta description."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io/grade-calculator/",
+      "final_url": "https://procalculation.io/grade-calculator/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "title": "Grade Calculator - ProCalculation",
+      "title_length": 33,
+      "meta_description": "",
+      "description_length": 0,
+      "canonical": "https://procalculation.io/grade-calculator/",
+      "h1_count": 1,
+      "h2_count": 2,
+      "images": 5,
+      "images_missing_alt": 0,
+      "internal_links": 29,
+      "structured_data_blocks": 1,
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "missing_meta_description",
+          "message": "Missing meta description."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io/weighted-gpa-calculator/",
+      "final_url": "https://procalculation.io/weighted-gpa-calculator/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "title": "Weighted GPA Calculator - ProCalculation",
+      "title_length": 40,
+      "meta_description": "",
+      "description_length": 0,
+      "canonical": "https://procalculation.io/weighted-gpa-calculator/",
+      "h1_count": 1,
+      "h2_count": 2,
+      "images": 5,
+      "images_missing_alt": 0,
+      "internal_links": 26,
+      "structured_data_blocks": 1,
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "missing_meta_description",
+          "message": "Missing meta description."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io/category/uncategorized/",
+      "final_url": "https://procalculation.io/category/uncategorized/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "title": "Uncategorized - ProCalculation",
+      "title_length": 30,
+      "meta_description": "",
+      "description_length": 0,
+      "canonical": "https://procalculation.io/category/uncategorized/",
+      "h1_count": 1,
+      "h2_count": 5,
+      "images": 12,
+      "images_missing_alt": 0,
+      "internal_links": 34,
+      "structured_data_blocks": 1,
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "missing_meta_description",
+          "message": "Missing meta description."
+        }
+      ]
+    }
+  ],
+  "issues": [
+    {
+      "url": "https://procalculation.io/how-to-improve-your-gpa-10-practical-strategies-for-college-students/",
+      "severity": "warning",
+      "code": "long_title",
+      "message": "Title is longer than 60 characters."
+    },
+    {
+      "url": "https://procalculation.io/ects-to-us-credits-conversion-a-complete-guide-for-students/",
+      "severity": "warning",
+      "code": "long_title",
+      "message": "Title is longer than 60 characters."
+    },
+    {
+      "url": "https://procalculation.io/what-gpa-do-i-need-how-to-calculate-your-target-gpa/",
+      "severity": "warning",
+      "code": "long_title",
+      "message": "Title is longer than 60 characters."
+    },
+    {
+      "url": "https://procalculation.io/how-to-calculate-gpa-a-simple-step-by-step-guide-for-students/",
+      "severity": "warning",
+      "code": "long_title",
+      "message": "Title is longer than 60 characters."
+    },
+    {
+      "url": "https://procalculation.io/ects-to-credits-converter/",
+      "severity": "warning",
+      "code": "missing_meta_description",
+      "message": "Missing meta description."
+    },
+    {
+      "url": "https://procalculation.io/unweighted-gpa-only/",
+      "severity": "warning",
+      "code": "missing_meta_description",
+      "message": "Missing meta description."
+    },
+    {
+      "url": "https://procalculation.io/credits-to-ects-converter/",
+      "severity": "warning",
+      "code": "missing_meta_description",
+      "message": "Missing meta description."
+    },
+    {
+      "url": "https://procalculation.io/cumulative-gpa-calculator/",
+      "severity": "warning",
+      "code": "missing_meta_description",
+      "message": "Missing meta description."
+    },
+    {
+      "url": "https://procalculation.io/weighted-gpa-only/",
+      "severity": "warning",
+      "code": "missing_meta_description",
+      "message": "Missing meta description."
+    },
+    {
+      "url": "https://procalculation.io/gpa-to-percentage/",
+      "severity": "warning",
+      "code": "missing_meta_description",
+      "message": "Missing meta description."
+    },
+    {
+      "url": "https://procalculation.io/semester-gpa-calculator/",
+      "severity": "warning",
+      "code": "missing_meta_description",
+      "message": "Missing meta description."
+    },
+    {
+      "url": "https://procalculation.io/percentage-to-gpa/",
+      "severity": "warning",
+      "code": "missing_meta_description",
+      "message": "Missing meta description."
+    },
+    {
+      "url": "https://procalculation.io/grade-calculator/",
+      "severity": "warning",
+      "code": "missing_meta_description",
+      "message": "Missing meta description."
+    },
+    {
+      "url": "https://procalculation.io/weighted-gpa-calculator/",
+      "severity": "warning",
+      "code": "missing_meta_description",
+      "message": "Missing meta description."
+    },
+    {
+      "url": "https://procalculation.io/category/uncategorized/",
+      "severity": "warning",
+      "code": "missing_meta_description",
+      "message": "Missing meta description."
+    }
+  ],
+  "limitations": [
+    "Read-only public-page audit; no WordPress data is changed.",
+    "Crawl is limited to URLs discovered in the public sitemap, up to 300 pages.",
+    "This audit does not measure Core Web Vitals, rankings, backlinks, or Google indexing status.",
+    "Title and description length thresholds are heuristic, not Google ranking rules."
+  ]
+}
