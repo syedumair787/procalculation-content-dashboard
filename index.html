@@ -362,7 +362,8 @@ function pcsiRender(){
  }else if(page==='SEO: Content Studio'){
   html=pcsiPanel('Content brief generator','<label>Existing page <select class="field" id="pcsiBriefPage">'+pages.map((p,i)=>'<option value="'+i+'">'+pcsiEsc(p.title||p.url)+'</option>').join('')+'</select></label> '+pcsiBtn('Generate evidence-based brief','pcsiGenerateBrief()')+'<div id="pcsiBriefOutput" class="message"></div>')+pcsiPanel('Content gap starter','<p>Find pages with thin metadata or repeated title patterns and use the brief generator to prepare improvements. All outputs are drafts only.</p>'+pcsiBtn('Generate supporting topic outline','pcsiGenerateTopic()')+'<div id="pcsiTopicOutput" class="message"></div>')+pcsiPanel('Pages needing editorial review',pcsiTable(['Page','Title length','Description length','Suggested review'],pages.filter(p=>p.title_length>60||!p.meta_description||p.description_length<120).map(p=>[pcsiLink(p.url,p.title||p.url),p.title_length??'—',p.description_length??'—',!p.meta_description?'Missing description':p.title_length>60?'Review long title':'Review short description'])));
  }else if(page==='SEO: AI Assistant'){
-  html=pcsiPanel('Audit-aware assistant','<p>Answers are generated from the latest crawl dataset and simple deterministic checks. This is not a connected generative-AI model.</p><input class="field" id="pcsiAsk" style="width:100%" placeholder="Ask: which pages have long titles, missing descriptions, or image alt issues?"> '+pcsiBtn('Analyse crawl data','pcsiAskAudit()')+'<div id="pcsiAnswer" class="message"></div>');
+  const totalErrors=issues.filter(x=>x.severity==='error').length,totalWarnings=issues.filter(x=>x.severity==='warning').length;
+  html=pcsiPanel('AI SEO Assistant','<p>Ask questions about the latest verified public crawl. Answers include affected URLs and the underlying crawl findings. This assistant uses deterministic, evidence-based analysis; it does not claim live Google rankings, traffic or keyword volumes.</p><div class="overview-grid"><article class="overview-card"><span class="small">Pages in report</span><strong>'+pages.length+'</strong></article><article class="overview-card"><span class="small">Errors</span><strong>'+totalErrors+'</strong></article><article class="overview-card"><span class="small">Warnings</span><strong>'+totalWarnings+'</strong></article></div><label for="pcsiAsk">Your SEO question</label><input class="field" id="pcsiAsk" style="width:100%" onkeydown="if(event.key===\'Enter\'){event.preventDefault();pcsiAskAudit()}" placeholder="e.g. Show every page with a missing meta description"><div class="button-row">'+pcsiBtn('Analyse question','pcsiAskAudit()')+' '+pcsiBtn('Refresh crawl data','pcsiLoadReport()','')+' '+pcsiBtn('Export findings','pcsiExportIssues()','')+'</div><p class="small">Try: missing descriptions · long titles · missing H1 · missing canonical · image alt issues · HTTP errors · pages with warnings · summary</p><div id="pcsiAnswer" class="message" aria-live="polite">Ready. Ask a question to analyse the current crawl report.</div><p class="small">Evidence source: '+pcsiEsc(data?.site||'ProCalculation public crawl')+' · '+pcsiEsc(pcsiDate(data?.generated_at))+'</p>');
  }else if(page==='SEO: Google Analytics'){
   html=external('Google Analytics 4','https://analytics.google.com/','Connect reporting for users, sessions, landing pages, engagement, events and conversions. Existing GA4 tracking must be preserved; do not install a duplicate tag.');
  }else if(page==='SEO: Search Console'){
@@ -407,7 +408,50 @@ async function pcsiLoadReport(){
 function pcsiSaveKeyword(){const keyword=document.getElementById('pcsiKeyword').value.trim(),url=document.getElementById('pcsiKeywordPage').value;if(!keyword)return;const a=pcsiRead('keywordMap');a.push({keyword,url});pcsiStore('keywordMap',a);document.getElementById('pcsiKeywordSaved').textContent='Saved locally. Refresh Keyword Intelligence to view the mapping.';}
 function pcsiGenerateBrief(){const p=pcsiPages()[Number(document.getElementById('pcsiBriefPage').value)];if(!p)return;document.getElementById('pcsiBriefOutput').textContent='CONTENT BRIEF\nTitle: '+p.title+'\nTarget URL: '+p.url+'\nPrimary topic: '+p.title+'\nCurrent description: '+(p.meta_description||'Missing')+'\nSuggested work: verify search intent in Search Console; improve the introduction; add concise examples; answer related questions; add relevant internal links; cite authoritative sources; review title and meta description. This is a draft brief, not an AI-generated factual article.';}
 function pcsiGenerateTopic(){document.getElementById('pcsiTopicOutput').textContent='Suggested supporting topic: A practical step-by-step guide related to '+(pcsiPages()[0]?.title||'your main calculator topic')+'. Validate demand in Search Console before drafting.';}
-function pcsiAskAudit(){const q=document.getElementById('pcsiAsk').value.toLowerCase(),ps=pcsiPages(),is=pcsiAllIssues();let answer;if(/long.*title|title.*long/.test(q)){const a=ps.filter(p=>p.title_length>60).sort((x,y)=>y.title_length-x.title_length);answer=a.length?a.length+' pages have titles over 60 characters. Longest: '+a.slice(0,5).map(p=>p.title+' ('+p.title_length+')').join('; '):'No titles over 60 characters in this report.';}else if(/description|meta/.test(q)){const a=ps.filter(p=>!p.meta_description||p.description_length<120||p.description_length>160);answer=a.length+' pages have missing or unusually short/long meta descriptions.';}else if(/broken|error|status|404/.test(q)){answer='The latest crawl contains '+is.filter(x=>x.severity==='error').length+' error-level findings. '+is.filter(x=>x.severity==='error').slice(0,5).map(x=>x.url+' — '+x.message).join('; ');}else if(/image|alt/.test(q)){answer=ps.reduce((n,p)=>n+(p.images_missing_alt||0),0)+' images were reported missing alt attributes across '+ps.length+' crawled pages.';}else{answer='Report summary: '+ps.length+' pages crawled, '+is.filter(x=>x.severity==='error').length+' errors and '+is.filter(x=>x.severity==='warning').length+' warnings. Ask about long titles, meta descriptions, broken links, or image alt text.';}document.getElementById('pcsiAnswer').textContent=answer;}
+function pcsiAskAudit(){
+ const input=document.getElementById('pcsiAsk'),out=document.getElementById('pcsiAnswer');
+ if(!input||!out)return;
+ const q=(input.value||'').trim().toLowerCase(),ps=pcsiPages(),issues=pcsiAllIssues();
+ if(!pcsiAuditCache||!ps.length){out.textContent='No crawl data is loaded yet. Use Refresh crawl data and try again.';return;}
+ if(!q){out.textContent='Please enter an SEO question. Example: Show pages with missing meta descriptions.';return;}
+ const has=(...terms)=>terms.some(t=>q.includes(t));
+ let matches=[],heading='Matching pages',explanation='',threshold='';
+ if(has('long title','long titles','title too long','titles too long')||(/title/.test(q)&&/long|over 60|too long/.test(q))){
+  matches=ps.filter(p=>Number(p.title_length)>60);heading='Pages with long titles';threshold='Heuristic used: title length over 60 characters.';
+ }else if(has('short title','short titles')){
+  matches=ps.filter(p=>Number(p.title_length)>0&&Number(p.title_length)<20);heading='Pages with short titles';threshold='Heuristic used: title length under 20 characters.';
+ }else if(has('missing meta','missing description','missing descriptions','meta description','meta descriptions','description issues')||/description/.test(q)){
+  matches=ps.filter(p=>!String(p.meta_description||'').trim()||Number(p.description_length)<120||Number(p.description_length)>160);heading='Pages with missing or unusual meta descriptions';threshold='Heuristic used: missing, under 120, or over 160 characters.';
+ }else if(has('missing h1','no h1','h1 issues','heading issues')){
+  matches=ps.filter(p=>Number(p.h1_count)===0);heading='Pages missing an H1 heading';
+ }else if(has('multiple h1','more than one h1')){
+  matches=ps.filter(p=>Number(p.h1_count)>1);heading='Pages with multiple H1 headings';
+ }else if(has('canonical','canonicals')){
+  matches=ps.filter(p=>!String(p.canonical||'').trim());heading='Pages missing canonical URLs';
+ }else if(has('image','images','alt text','alt attribute','alt attributes')){
+  matches=ps.filter(p=>Number(p.images_missing_alt)>0);heading='Pages with images missing alt attributes';
+ }else if(has('error','broken','404','http status','failed page')){
+  matches=ps.filter(p=>!Number(p.status_code)||Number(p.status_code)>=400);heading='Pages with HTTP errors';
+ }else if(has('warning','warnings','issue','issues','problem','problems')){
+  matches=ps.filter(p=>(p.issues||[]).length>0);heading='Pages with crawl findings';
+ }else if(has('noindex','not indexed','indexing')){
+  matches=ps.filter(p=>(p.issues||[]).some(x=>x.code==='noindex'));heading='Pages declaring noindex';
+ }else if(has('structured data','schema','json-ld')){
+  matches=ps.filter(p=>Number(p.structured_data_blocks)===0);heading='Pages without detected JSON-LD';
+ }else if(has('internal link','internal links','link count')){
+  matches=ps.filter(p=>Number(p.internal_links)===0);heading='Pages with no detected internal links';
+ }else if(has('summary','overview','how many','report')){
+  const counts={error:issues.filter(x=>x.severity==='error').length,warning:issues.filter(x=>x.severity==='warning').length,info:issues.filter(x=>x.severity==='info').length};
+  out.innerHTML='<strong>Latest crawl summary</strong><p>'+ps.length+' pages in report · '+counts.error+' errors · '+counts.warning+' warnings · '+counts.info+' informational findings.</p><p>Generated: '+pcsiEsc(pcsiDate(pcsiAuditCache.generated_at))+'</p><p>Site: '+pcsiEsc(pcsiAuditCache.site||'Not specified')+'</p><p>Limitations: this is a public sitemap crawl; it does not measure rankings, Core Web Vitals, backlinks or Google indexing.</p>';
+  return;
+ }else{
+  out.innerHTML='I can answer questions about title length, meta descriptions, H1 headings, canonical URLs, image alt attributes, HTTP errors, noindex directives, structured data, internal links and crawl summaries. Try one of those topics.';
+  return;
+ }
+ const rows=matches.map(p=>[pcsiLink(p.url,new URL(p.url).pathname||'/'),pcsiEsc(p.title||'Missing title'),pcsiEsc(p.status_code??'—'),pcsiEsc((p.issues||[]).map(x=>x.code).join(', ')||threshold||'Review')]);
+ const details=matches.length?pcsiTable(['Affected page','Page title','HTTP','Finding'],rows):'<p>No matching pages were found in this crawl report.</p>';
+ out.innerHTML='<strong>'+pcsiEsc(heading)+'</strong><p>'+matches.length+' of '+ps.length+' pages match this check.</p>'+(threshold?'<p class="small">'+pcsiEsc(threshold)+'</p>':'')+details+'<p class="small">Results are based only on the latest saved crawl. A missing result means this check did not find a matching page; it does not guarantee Google considers the page error-free.</p>';
+}
 function pcsiAddCompetitor(){const x=document.getElementById('pcsiCompetitor').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');if(!x)return;const a=pcsiRead('competitors',['calculator.net','omnicalculator.com','rapidtables.com','gpacalculator.net']);if(!a.includes(x))a.push(x);pcsiStore('competitors',a);pcsiRender();}
 function pcsiSaveGeo(){const a=pcsiRead('geoLog');a.push({engine:document.getElementById('pcsiGeoEngine').value,query:document.getElementById('pcsiGeoQuery').value,result:document.getElementById('pcsiGeoResult').value,date:document.getElementById('pcsiGeoDate').value});pcsiStore('geoLog',a);pcsiRender();}
 function pcsiSaveBacklink(){const a=pcsiRead('backlinks');a.push({domain:document.getElementById('pcsiBacklinkDomain').value,source:document.getElementById('pcsiBacklinkUrl').value,target:document.getElementById('pcsiBacklinkTarget').value});pcsiStore('backlinks',a);pcsiRender();}
