@@ -7,6 +7,7 @@ on:
     paths:
       - ".github/workflows/technical-seo-audit.yml"
       - "scripts/technical_seo_audit.py"
+      - "tests/test_technical_seo_audit.py"
   schedule:
     - cron: "23 4 * * *"
 permissions:
@@ -21,8 +22,11 @@ jobs:
     steps:
       - name: Download read-only crawler (no Git checkout required)
         run: |
-          mkdir -p scripts seo-data
+          mkdir -p scripts tests seo-data
           curl -fsSL https://raw.githubusercontent.com/syedumair787/procalculation-content-dashboard/main/scripts/technical_seo_audit.py -o scripts/technical_seo_audit.py
+          curl -fsSL https://raw.githubusercontent.com/syedumair787/procalculation-content-dashboard/main/tests/test_technical_seo_audit.py -o tests/test_technical_seo_audit.py
+      - name: Run crawler unit tests
+        run: python3 -m unittest discover -s tests -v
       - name: Run read-only public website audit
         env:
           SEO_SITE_URL: https://procalculation.io
