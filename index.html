@@ -325,6 +325,7 @@ let pcsiAuditCache=null;
 const pcsiTitles={
 'SEO: Overview':'SEO Overview','SEO: AI Assistant':'AI SEO Assistant','SEO: Keyword Intelligence':'Keyword Intelligence','SEO: Content Studio':'Content Studio','SEO: Technical SEO':'Technical SEO','SEO: Google Analytics':'Google Analytics','SEO: Search Console':'Search Console','SEO: Calculator Intelligence':'Calculator Intelligence','SEO: Competitor Intelligence':'Competitor Intelligence','SEO: International SEO':'International SEO','SEO: GEO / AI Search':'GEO / AI Search','SEO: Backlink Manager':'Backlink Manager','SEO: Social Media SEO':'Social Media SEO','SEO: AdSense Analytics':'AdSense Analytics','SEO: Revenue Intelligence':'Revenue Intelligence','SEO: Approval Centre':'SEO Approval Centre','SEO: Automation & Logs':'SEO Automation & Logs','SEO: Settings':'SEO Settings'};
 function pcsiPages(){return pcsiAuditCache?.pages||[]}
+function pcsiAllIssues(){const d=pcsiAuditCache;if(!d)return [];if(Array.isArray(d.issues)&&d.issues.length)return d.issues;return (d.pages||[]).flatMap(p=>(p.issues||[]).map(x=>({...x,url:x.url||p.url})));}
 function pcsiEsc(v){return esc(v)}
 function pcsiPanel(title,body){return '<div class="panel"><h3>'+pcsiEsc(title)+'</h3>'+body+'</div>'}
 function pcsiTable(headers,rows){return '<div class="table-wrap"><table class="analytics-table"><thead><tr>'+headers.map(x=>'<th>'+pcsiEsc(x)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
@@ -337,12 +338,12 @@ function pcsiCsv(name,rows){
  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);
 }
 function pcsiDate(v){return v?new Date(v).toLocaleString():'Not available'}
-function pcsiIssuesFor(code){return (pcsiAuditCache?.issues||[]).filter(x=>!code||x.code===code)}
+function pcsiIssuesFor(code){return pcsiAllIssues().filter(x=>!code||x.code===code)}
 function pcsiRender(){
  const page=window.pcsiCurrentPage||'SEO: Overview',root=document.getElementById('seoToolWorkspace'),heading=document.getElementById('seoToolHeading'),intro=document.getElementById('seoToolIntro'),status=document.getElementById('seoToolStatus');
  if(!root)return;
  heading.textContent=pcsiTitles[page]||page.replace('SEO: ','');
- const data=pcsiAuditCache,pages=pcsiPages(),issues=data?.issues||[],warnings=issues.filter(x=>x.severity==='warning'),errors=issues.filter(x=>x.severity==='error'),info=issues.filter(x=>x.severity==='info');
+ const data=pcsiAuditCache,pages=pcsiPages(),issues=pcsiAllIssues(),warnings=issues.filter(x=>x.severity==='warning'),errors=issues.filter(x=>x.severity==='error'),info=issues.filter(x=>x.severity==='info');
  status.textContent=data?'Verified public crawl loaded · read-only':'Waiting for crawl report';
  intro.textContent=data?'Live crawl dataset · '+pcsiDate(data.generated_at)+'. Google and third-party metrics are only shown when imported from authorised sources.':'The public-site crawler has not supplied a report yet.';
  const pageRows=pages.map(p=>[pcsiLink(p.url,new URL(p.url).pathname||'/'),pcsiEsc(p.status_code),pcsiEsc(p.title||'Missing'),pcsiEsc(p.title_length??'—'),pcsiEsc(p.description_length??'—'),pcsiEsc(p.h1_count??'—'),pcsiEsc(p.images_missing_alt??'—')]);
@@ -397,7 +398,7 @@ function pcsiRender(){
  root.innerHTML=html||'<div class="empty">No workspace configured.</div>';
 }
 function pcsiExportPages(){const p=pcsiPages();pcsiCsv('procalculation-pages.csv',[['URL','HTTP','Title','Title length','Meta description','Description length','Canonical','H1 count','Images missing alt'],...p.map(x=>[x.url,x.status_code,x.title,x.title_length,x.meta_description,x.description_length,x.canonical,x.h1_count,x.images_missing_alt])]);}
-function pcsiExportIssues(){const a=pcsiAuditCache?.issues||[];pcsiCsv('procalculation-seo-issues.csv',[['Severity','Rule','URL','Finding'],...a.map(x=>[x.severity,x.code,x.url,x.message])]);}
+function pcsiExportIssues(){const a=pcsiAllIssues();pcsiCsv('procalculation-seo-issues.csv',[['Severity','Rule','URL','Finding'],...a.map(x=>[x.severity,x.code,x.url,x.message])]);}
 function pcsiExportAudit(){pcsiExportPages();pcsiExportIssues();}
 function pcsiFilterPages(){const q=(document.getElementById('pcsiPageFilter')?.value||'').toLowerCase();let n=0;document.querySelectorAll('#seoToolWorkspace .analytics-table tbody tr').forEach(tr=>{const show=tr.textContent.toLowerCase().includes(q);tr.style.display=show?'':'none';if(show)n++;});const out=document.getElementById('pcsiPageFilterResult');if(out)out.textContent=n+' matching rows';}
 async function pcsiLoadReport(){
