@@ -1,21 +1,24 @@
 {
   "site": "https://procalculation.io",
-  "generated_at": "2026-12-22T09:21:49.590264+00:00",
-  "crawler_version": "1.0.0",
+  "generated_at": "2026-12-22T09:23:59.959061+00:00",
+  "crawler_version": "2.0.0",
   "pages_discovered": 31,
-  "pages_crawled": 31,
+  "pages_crawled": 49,
+  "internal_targets_checked": 49,
+  "broken_internal_targets": [],
   "issues_summary": {
     "error": 0,
-    "warning": 15,
-    "info": 0
+    "warning": 87,
+    "info": 9
   },
-  "issue_count": 15,
+  "issue_count": 96,
   "pages": [
     {
       "url": "https://procalculation.io/how-to-improve-your-gpa-10-practical-strategies-for-college-students/",
       "final_url": "https://procalculation.io/how-to-improve-your-gpa-10-practical-strategies-for-college-students/",
       "status_code": 200,
       "content_type": "text/html",
+      "redirected": false,
       "title": "How to Improve Your GPA: 10 Practical Strategies for College Students - ProCalculation",
       "title_length": 86,
       "meta_description": "A low GPA does not necessarily mean your academic goals are out of reach. In many cases, improving your GPA is possible with better planning, consistent study",
@@ -24,14 +27,20 @@
       "h1_count": 1,
       "h2_count": 17,
       "images": 6,
-      "images_missing_alt": 0,
+      "images_missing_alt": 1,
       "internal_links": 29,
       "structured_data_blocks": 1,
+      "hreflang": [],
       "issues": [
         {
           "severity": "warning",
           "code": "long_title",
-          "message": "Title is longer than 60 characters."
+          "message": "Title is longer than 60 characters (heuristic)."
+        },
+        {
+          "severity": "warning",
+          "code": "images_missing_alt",
+          "message": "1 image(s) have missing or empty alt text."
         }
       ]
     },
@@ -40,6 +49,7 @@
       "final_url": "https://procalculation.io/ects-to-us-credits-conversion-a-complete-guide-for-students/",
       "status_code": 200,
       "content_type": "text/html",
+      "redirected": false,
       "title": "ECTS to US Credits Conversion: A Complete Guide for Students - ProCalculation",
       "title_length": 77,
       "meta_description": "If you're planning to study abroad or transfer between European and American universities, you may encounter two different credit systems: ECTS credits and US",
@@ -48,14 +58,20 @@
       "h1_count": 1,
       "h2_count": 12,
       "images": 6,
-      "images_missing_alt": 0,
+      "images_missing_alt": 1,
       "internal_links": 30,
       "structured_data_blocks": 1,
+      "hreflang": [],
       "issues": [
         {
           "severity": "warning",
           "code": "long_title",
-          "message": "Title is longer than 60 characters."
+          "message": "Title is longer than 60 characters (heuristic)."
+        },
+        {
+          "severity": "warning",
+          "code": "images_missing_alt",
+          "message": "1 image(s) have missing or empty alt text."
         }
       ]
     },
@@ -64,6 +80,7 @@
       "final_url": "https://procalculation.io/what-gpa-do-i-need-how-to-calculate-your-target-gpa/",
       "status_code": 200,
       "content_type": "text/html",
+      "redirected": false,
       "title": "What GPA Do I Need? How to Calculate Your Target GPA - ProCalculation",
       "title_length": 69,
       "meta_description": "You've checked your current CGPA and decided where you want it to be. The next question is usually:",
@@ -72,14 +89,20 @@
       "h1_count": 1,
       "h2_count": 9,
       "images": 6,
-      "images_missing_alt": 0,
+      "images_missing_alt": 1,
       "internal_links": 30,
       "structured_data_blocks": 1,
+      "hreflang": [],
       "issues": [
         {
           "severity": "warning",
           "code": "long_title",
-          "message": "Title is longer than 60 characters."
+          "message": "Title is longer than 60 characters (heuristic)."
+        },
+        {
+          "severity": "warning",
+          "code": "images_missing_alt",
+          "message": "1 image(s) have missing or empty alt text."
         }
       ]
     },
@@ -88,6 +111,7 @@
       "final_url": "https://procalculation.io/how-to-calculate-gpa-a-simple-step-by-step-guide-for-students/",
       "status_code": 200,
       "content_type": "text/html",
+      "redirected": false,
       "title": "How to Calculate GPA: A Simple Step-by-Step Guide for Students - ProCalculation",
       "title_length": 79,
       "meta_description": "Your Grade Point Average (GPA) is one of the most common ways schools, colleges, and universities summarize academic performance. Whether you are checking",
@@ -96,14 +120,20 @@
       "h1_count": 1,
       "h2_count": 9,
       "images": 6,
-      "images_missing_alt": 0,
+      "images_missing_alt": 1,
       "internal_links": 29,
       "structured_data_blocks": 1,
+      "hreflang": [],
       "issues": [
         {
           "severity": "warning",
           "code": "long_title",
-          "message": "Title is longer than 60 characters."
+          "message": "Title is longer than 60 characters (heuristic)."
+        },
+        {
+          "severity": "warning",
+          "code": "images_missing_alt",
+          "message": "1 image(s) have missing or empty alt text."
         }
       ]
     },
@@ -112,6 +142,7 @@
       "final_url": "https://procalculation.io/",
       "status_code": 200,
       "content_type": "text/html",
+      "redirected": false,
       "title": "Landing Page - ProCalculation",
       "title_length": 29,
       "meta_description": "ProCalculation academic tools",
@@ -123,13 +154,26 @@
       "images_missing_alt": 0,
       "internal_links": 48,
       "structured_data_blocks": 2,
-      "issues": []
+      "hreflang": [],
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "duplicate_title",
+          "message": "Duplicate title found on 3 crawled pages."
+        },
+        {
+          "severity": "warning",
+          "code": "duplicate_meta_description",
+          "message": "Duplicate meta description found on 3 crawled pages."
+        }
+      ]
     },
     {
       "url": "https://procalculation.io/final-grade-calculator/",
       "final_url": "https://procalculation.io/final-grade-calculator/",
       "status_code": 200,
       "content_type": "text/html",
+      "redirected": false,
       "title": "Final Grade Calculator - ProCalculation",
       "title_length": 39,
       "meta_description": "Home › Tools › Grade Planning › Final Grade",
@@ -141,13 +185,26 @@
       "images_missing_alt": 0,
       "internal_links": 40,
       "structured_data_blocks": 1,
-      "issues": []
+      "hreflang": [],
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "duplicate_title",
+          "message": "Duplicate title found on 3 crawled pages."
+        },
+        {
+          "severity": "warning",
+          "code": "duplicate_meta_description",
+          "message": "Duplicate meta description found on 3 crawled pages."
+        }
+      ]
     },
     {
       "url": "https://procalculation.io/contact-us/",
       "final_url": "https://procalculation.io/contact-us/",
       "status_code": 200,
       "content_type": "text/html",
+      "redirected": false,
       "title": "Contact Us - ProCalculation",
       "title_length": 27,
       "meta_description": "Have a question, spotted an issue, or want to suggest a new academic tool? Send the ProCalculation team a message and include as much useful detail as you can.",
@@ -159,13 +216,26 @@
       "images_missing_alt": 0,
       "internal_links": 29,
       "structured_data_blocks": 1,
-      "issues": []
+      "hreflang": [],
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "duplicate_title",
+          "message": "Duplicate title found on 2 crawled pages."
+        },
+        {
+          "severity": "warning",
+          "code": "duplicate_meta_description",
+          "message": "Duplicate meta description found on 2 crawled pages."
+        }
+      ]
     },
     {
       "url": "https://procalculation.io/about-us/",
       "final_url": "https://procalculation.io/about-us/",
       "status_code": 200,
       "content_type": "text/html",
+      "redirected": false,
       "title": "About Us - ProCalculation",
       "title_length": 25,
       "meta_description": "ProCalculation gives students practical tools for understanding grades, planning academic goals, and making informed decisions throughout the semester.",
@@ -177,13 +247,26 @@
       "images_missing_alt": 0,
       "internal_links": 29,
       "structured_data_blocks": 1,
-      "issues": []
+      "hreflang": [],
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "duplicate_title",
+          "message": "Duplicate title found on 2 crawled pages."
+        },
+        {
+          "severity": "warning",
+          "code": "duplicate_meta_description",
+          "message": "Duplicate meta description found on 2 crawled pages."
+        }
+      ]
     },
     {
       "url": "https://procalculation.io/tools/",
       "final_url": "https://procalculation.io/tools/",
       "status_code": 200,
       "content_type": "text/html",
+      "redirected": false,
       "title": "Tools - ProCalculation",
       "title_length": 22,
       "meta_description": "Home › Tools",
@@ -195,6 +278,7 @@
       "images_missing_alt": 0,
       "internal_links": 53,
       "structured_data_blocks": 1,
+      "hreflang": [],
       "issues": []
     },
     {
@@ -202,6 +286,7 @@
       "final_url": "https://procalculation.io/terms/",
       "status_code": 200,
       "content_type": "text/html",
+      "redirected": false,
       "title": "Terms of Service - ProCalculation",
       "title_length": 33,
       "meta_description": "By accessing or using ProCalculation (https://procalculation.io), you agree to be bound by these Terms of Service. If you do not agree with any part of these",
@@ -213,6 +298,7 @@
       "images_missing_alt": 0,
       "internal_links": 27,
       "structured_data_blocks": 1,
+      "hreflang": [],
       "issues": []
     },
     {
@@ -220,6 +306,7 @@
       "final_url": "https://procalculation.io/privacy-policy/",
       "status_code": 200,
       "content_type": "text/html",
+      "redirected": false,
       "title": "Privacy Policy - ProCalculation",
       "title_length": 31,
       "meta_description": "Welcome to ProCalculation (accessible at https://procalculation.io). We respect your privacy and are committed to protecting any personal and academic data",
@@ -231,6 +318,7 @@
       "images_missing_alt": 0,
       "internal_links": 28,
       "structured_data_blocks": 1,
+      "hreflang": [],
       "issues": []
     },
     {
@@ -238,6 +326,7 @@
       "final_url": "https://procalculation.io/gpa-calculator/",
       "status_code": 200,
       "content_type": "text/html",
+      "redirected": false,
       "title": "GPA Calculator - ProCalculation",
       "title_length": 31,
       "meta_description": "Calculate your GPA from courses, credits and grades. This is the main GPA page — Weighted, Unweighted and Semester modes use the same engine with",
@@ -249,13 +338,26 @@
       "images_missing_alt": 0,
       "internal_links": 32,
       "structured_data_blocks": 1,
-      "issues": []
+      "hreflang": [],
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "duplicate_title",
+          "message": "Duplicate title found on 2 crawled pages."
+        },
+        {
+          "severity": "warning",
+          "code": "duplicate_meta_description",
+          "message": "Duplicate meta description found on 2 crawled pages."
+        }
+      ]
     },
     {
       "url": "https://procalculation.io/academic-standing-checker/",
       "final_url": "https://procalculation.io/academic-standing-checker/",
       "status_code": 200,
       "content_type": "text/html",
+      "redirected": false,
       "title": "Academic Standing Checker - ProCalculation",
       "title_length": 42,
       "meta_description": "Check good standing, warning, probation risk or below-requirement status using GPA thresholds you enter.",
@@ -267,6 +369,7 @@
       "images_missing_alt": 0,
       "internal_links": 32,
       "structured_data_blocks": 1,
+      "hreflang": [],
       "issues": []
     },
     {
@@ -274,6 +377,7 @@
       "final_url": "https://procalculation.io/credit-converter/",
       "status_code": 200,
       "content_type": "text/html",
+      "redirected": false,
       "title": "Credit Converter - ProCalculation",
       "title_length": 33,
       "meta_description": "Convert between ECTS and local university credits for transfer, study abroad and academic planning.",
@@ -285,13 +389,26 @@
       "images_missing_alt": 0,
       "internal_links": 32,
       "structured_data_blocks": 1,
-      "issues": []
+      "hreflang": [],
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "duplicate_title",
+          "message": "Duplicate title found on 2 crawled pages."
+        },
+        {
+          "severity": "warning",
+          "code": "duplicate_meta_description",
+          "message": "Duplicate meta description found on 2 crawled pages."
+        }
+      ]
     },
     {
       "url": "https://procalculation.io/scholarship-gpa-tracker/",
       "final_url": "https://procalculation.io/scholarship-gpa-tracker/",
       "status_code": 200,
       "content_type": "text/html",
+      "redirected": false,
       "title": "Scholarship GPA Tracker - ProCalculation",
       "title_length": 40,
       "meta_description": "One primary calculator only. Related tools appear as links below.",
@@ -303,13 +420,26 @@
       "images_missing_alt": 0,
       "internal_links": 32,
       "structured_data_blocks": 1,
-      "issues": []
+      "hreflang": [],
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "duplicate_title",
+          "message": "Duplicate title found on 2 crawled pages."
+        },
+        {
+          "severity": "warning",
+          "code": "duplicate_meta_description",
+          "message": "Duplicate meta description found on 5 crawled pages."
+        }
+      ]
     },
     {
       "url": "https://procalculation.io/class-rank-calculator/",
       "final_url": "https://procalculation.io/class-rank-calculator/",
       "status_code": 200,
       "content_type": "text/html",
+      "redirected": false,
       "title": "Class Rank Calculator - ProCalculation",
       "title_length": 38,
       "meta_description": "Calculate your approximate percentile based on your class rank and class size.",
@@ -321,6 +451,7 @@
       "images_missing_alt": 0,
       "internal_links": 32,
       "structured_data_blocks": 1,
+      "hreflang": [],
       "issues": []
     },
     {
@@ -328,6 +459,7 @@
       "final_url": "https://procalculation.io/grade-converter/",
       "status_code": 200,
       "content_type": "text/html",
+      "redirected": false,
       "title": "Grade Converter - ProCalculation",
       "title_length": 32,
       "meta_description": "Convert between percentage, GPA, CGPA and letter grades using a selected grading scale. Pick a conversion above, enter your grade, and get an instant result",
@@ -339,13 +471,21 @@
       "images_missing_alt": 0,
       "internal_links": 32,
       "structured_data_blocks": 1,
-      "issues": []
+      "hreflang": [],
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "duplicate_meta_description",
+          "message": "Duplicate meta description found on 2 crawled pages."
+        }
+      ]
     },
     {
       "url": "https://procalculation.io/target-gpa-planner/",
       "final_url": "https://procalculation.io/target-gpa-planner/",
       "status_code": 200,
       "content_type": "text/html",
+      "redirected": false,
       "title": "Target GPA Planner - ProCalculation",
       "title_length": 35,
       "meta_description": "One primary calculator only. Related tools appear as links below.",
@@ -357,13 +497,21 @@
       "images_missing_alt": 0,
       "internal_links": 32,
       "structured_data_blocks": 1,
-      "issues": []
+      "hreflang": [],
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "duplicate_meta_description",
+          "message": "Duplicate meta description found on 5 crawled pages."
+        }
+      ]
     },
     {
       "url": "https://procalculation.io/cgpa-calculator/",
       "final_url": "https://procalculation.io/cgpa-calculator/",
       "status_code": 200,
       "content_type": "text/html",
+      "redirected": false,
       "title": "CGPA Calculator - ProCalculation",
       "title_length": 32,
       "meta_description": "One primary calculator only. Related tools appear as links below.",
@@ -375,13 +523,26 @@
       "images_missing_alt": 0,
       "internal_links": 32,
       "structured_data_blocks": 1,
-      "issues": []
+      "hreflang": [],
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "duplicate_title",
+          "message": "Duplicate title found on 2 crawled pages."
+        },
+        {
+          "severity": "warning",
+          "code": "duplicate_meta_description",
+          "message": "Duplicate meta description found on 5 crawled pages."
+        }
+      ]
     },
     {
       "url": "https://procalculation.io/blogs/",
       "final_url": "https://procalculation.io/blogs/",
       "status_code": 200,
       "content_type": "text/html",
+      "redirected": false,
       "title": "Blogs - ProCalculation",
       "title_length": 22,
       "meta_description": "Explore practical guides about GPA, grades, academic planning, credit systems, scholarships, and the calculations students use throughout university.",
@@ -393,6 +554,7 @@
       "images_missing_alt": 0,
       "internal_links": 26,
       "structured_data_blocks": 1,
+      "hreflang": [],
       "issues": []
     },
     {
@@ -400,6 +562,7 @@
       "final_url": "https://procalculation.io/ects-to-credits-converter/",
       "status_code": 200,
       "content_type": "text/html",
+      "redirected": false,
       "title": "ECTS to Credits Converter - ProCalculation",
       "title_length": 42,
       "meta_description": "",
@@ -411,6 +574,7 @@
       "images_missing_alt": 0,
       "internal_links": 26,
       "structured_data_blocks": 1,
+      "hreflang": [],
       "issues": [
         {
           "severity": "warning",
@@ -424,6 +588,7 @@
       "final_url": "https://procalculation.io/unweighted-gpa-only/",
       "status_code": 200,
       "content_type": "text/html",
+      "redirected": false,
       "title": "Unweighted GPA - ProCalculation",
       "title_length": 31,
       "meta_description": "",
@@ -435,6 +600,7 @@
       "images_missing_alt": 0,
       "internal_links": 26,
       "structured_data_blocks": 1,
+      "hreflang": [],
       "issues": [
         {
           "severity": "warning",
@@ -448,6 +614,7 @@
       "final_url": "https://procalculation.io/credits-to-ects-converter/",
       "status_code": 200,
       "content_type": "text/html",
+      "redirected": false,
       "title": "Credits to ECTS Converter - ProCalculation",
       "title_length": 42,
       "meta_description": "",
@@ -459,6 +626,7 @@
       "images_missing_alt": 0,
       "internal_links": 26,
       "structured_data_blocks": 1,
+      "hreflang": [],
       "issues": [
         {
           "severity": "warning",
@@ -472,6 +640,7 @@
       "final_url": "https://procalculation.io/cumulative-gpa-calculator/",
       "status_code": 200,
       "content_type": "text/html",
+      "redirected": false,
       "title": "Cumulative GPA Calculator - ProCalculation",
       "title_length": 42,
       "meta_description": "",
@@ -483,6 +652,7 @@
       "images_missing_alt": 0,
       "internal_links": 26,
       "structured_data_blocks": 1,
+      "hreflang": [],
       "issues": [
         {
           "severity": "warning",
@@ -496,6 +666,7 @@
       "final_url": "https://procalculation.io/weighted-gpa-only/",
       "status_code": 200,
       "content_type": "text/html",
+      "redirected": false,
       "title": "Weighted GPA - ProCalculation",
       "title_length": 29,
       "meta_description": "",
@@ -507,6 +678,7 @@
       "images_missing_alt": 0,
       "internal_links": 26,
       "structured_data_blocks": 1,
+      "hreflang": [],
       "issues": [
         {
           "severity": "warning",
@@ -520,6 +692,7 @@
       "final_url": "https://procalculation.io/gpa-to-percentage/",
       "status_code": 200,
       "content_type": "text/html",
+      "redirected": false,
       "title": "GPA to Percentage - ProCalculation",
       "title_length": 34,
       "meta_description": "",
@@ -531,6 +704,7 @@
       "images_missing_alt": 0,
       "internal_links": 26,
       "structured_data_blocks": 1,
+      "hreflang": [],
       "issues": [
         {
           "severity": "warning",
@@ -544,6 +718,7 @@
       "final_url": "https://procalculation.io/semester-gpa-calculator/",
       "status_code": 200,
       "content_type": "text/html",
+      "redirected": false,
       "title": "Raise Your GPA Calculator - ProCalculation",
       "title_length": 42,
       "meta_description": "",
@@ -555,6 +730,7 @@
       "images_missing_alt": 0,
       "internal_links": 26,
       "structured_data_blocks": 1,
+      "hreflang": [],
       "issues": [
         {
           "severity": "warning",
@@ -568,6 +744,7 @@
       "final_url": "https://procalculation.io/percentage-to-gpa/",
       "status_code": 200,
       "content_type": "text/html",
+      "redirected": false,
       "title": "Percentage to GPA - ProCalculation",
       "title_length": 34,
       "meta_description": "",
@@ -579,6 +756,7 @@
       "images_missing_alt": 0,
       "internal_links": 26,
       "structured_data_blocks": 1,
+      "hreflang": [],
       "issues": [
         {
           "severity": "warning",
@@ -592,6 +770,7 @@
       "final_url": "https://procalculation.io/grade-calculator/",
       "status_code": 200,
       "content_type": "text/html",
+      "redirected": false,
       "title": "Grade Calculator - ProCalculation",
       "title_length": 33,
       "meta_description": "",
@@ -603,6 +782,7 @@
       "images_missing_alt": 0,
       "internal_links": 29,
       "structured_data_blocks": 1,
+      "hreflang": [],
       "issues": [
         {
           "severity": "warning",
@@ -616,6 +796,7 @@
       "final_url": "https://procalculation.io/weighted-gpa-calculator/",
       "status_code": 200,
       "content_type": "text/html",
+      "redirected": false,
       "title": "Weighted GPA Calculator - ProCalculation",
       "title_length": 40,
       "meta_description": "",
@@ -627,6 +808,7 @@
       "images_missing_alt": 0,
       "internal_links": 26,
       "structured_data_blocks": 1,
+      "hreflang": [],
       "issues": [
         {
           "severity": "warning",
@@ -640,6 +822,7 @@
       "final_url": "https://procalculation.io/category/uncategorized/",
       "status_code": 200,
       "content_type": "text/html",
+      "redirected": false,
       "title": "Uncategorized - ProCalculation",
       "title_length": 30,
       "meta_description": "",
@@ -648,14 +831,688 @@
       "h1_count": 1,
       "h2_count": 5,
       "images": 12,
-      "images_missing_alt": 0,
+      "images_missing_alt": 8,
       "internal_links": 34,
       "structured_data_blocks": 1,
+      "hreflang": [],
       "issues": [
         {
           "severity": "warning",
           "code": "missing_meta_description",
           "message": "Missing meta description."
+        },
+        {
+          "severity": "warning",
+          "code": "images_missing_alt",
+          "message": "8 image(s) have missing or empty alt text."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io",
+      "final_url": "https://procalculation.io",
+      "status_code": 200,
+      "content_type": "text/html",
+      "redirected": false,
+      "title": "Landing Page - ProCalculation",
+      "title_length": 29,
+      "meta_description": "ProCalculation academic tools",
+      "description_length": 29,
+      "canonical": "https://procalculation.io/",
+      "h1_count": 1,
+      "h2_count": 5,
+      "images": 4,
+      "images_missing_alt": 0,
+      "internal_links": 48,
+      "structured_data_blocks": 2,
+      "hreflang": [],
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "duplicate_title",
+          "message": "Duplicate title found on 3 crawled pages."
+        },
+        {
+          "severity": "warning",
+          "code": "duplicate_meta_description",
+          "message": "Duplicate meta description found on 3 crawled pages."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io/about-us",
+      "final_url": "https://procalculation.io/about-us/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "redirected": false,
+      "title": "About Us - ProCalculation",
+      "title_length": 25,
+      "meta_description": "ProCalculation gives students practical tools for understanding grades, planning academic goals, and making informed decisions throughout the semester.",
+      "description_length": 151,
+      "canonical": "https://procalculation.io/about-us/",
+      "h1_count": 1,
+      "h2_count": 5,
+      "images": 4,
+      "images_missing_alt": 0,
+      "internal_links": 29,
+      "structured_data_blocks": 1,
+      "hreflang": [],
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "duplicate_title",
+          "message": "Duplicate title found on 2 crawled pages."
+        },
+        {
+          "severity": "warning",
+          "code": "duplicate_meta_description",
+          "message": "Duplicate meta description found on 2 crawled pages."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io/contact-us",
+      "final_url": "https://procalculation.io/contact-us/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "redirected": false,
+      "title": "Contact Us - ProCalculation",
+      "title_length": 27,
+      "meta_description": "Have a question, spotted an issue, or want to suggest a new academic tool? Send the ProCalculation team a message and include as much useful detail as you can.",
+      "description_length": 159,
+      "canonical": "https://procalculation.io/contact-us/",
+      "h1_count": 1,
+      "h2_count": 6,
+      "images": 5,
+      "images_missing_alt": 0,
+      "internal_links": 29,
+      "structured_data_blocks": 1,
+      "hreflang": [],
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "duplicate_title",
+          "message": "Duplicate title found on 2 crawled pages."
+        },
+        {
+          "severity": "warning",
+          "code": "duplicate_meta_description",
+          "message": "Duplicate meta description found on 2 crawled pages."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io/student-login/",
+      "final_url": "https://procalculation.io/student-login/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "redirected": false,
+      "title": "Student Login - ProCalculation",
+      "title_length": 30,
+      "meta_description": "",
+      "description_length": 0,
+      "canonical": "",
+      "h1_count": 1,
+      "h2_count": 2,
+      "images": 5,
+      "images_missing_alt": 0,
+      "internal_links": 28,
+      "structured_data_blocks": 1,
+      "hreflang": [],
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "missing_meta_description",
+          "message": "Missing meta description."
+        },
+        {
+          "severity": "warning",
+          "code": "missing_canonical",
+          "message": "No canonical link was detected."
+        },
+        {
+          "severity": "warning",
+          "code": "noindex",
+          "message": "Page declares noindex in its meta robots directive."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io/student-register/",
+      "final_url": "https://procalculation.io/student-register/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "redirected": false,
+      "title": "Student Register - ProCalculation",
+      "title_length": 33,
+      "meta_description": "",
+      "description_length": 0,
+      "canonical": "",
+      "h1_count": 1,
+      "h2_count": 2,
+      "images": 5,
+      "images_missing_alt": 0,
+      "internal_links": 28,
+      "structured_data_blocks": 1,
+      "hreflang": [],
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "missing_meta_description",
+          "message": "Missing meta description."
+        },
+        {
+          "severity": "warning",
+          "code": "missing_canonical",
+          "message": "No canonical link was detected."
+        },
+        {
+          "severity": "warning",
+          "code": "noindex",
+          "message": "Page declares noindex in its meta robots directive."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io/author/gmsdevelopers4gmail-com/",
+      "final_url": "https://procalculation.io/author/gmsdevelopers4gmail-com/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "redirected": false,
+      "title": "ProCalculation - ProCalculation",
+      "title_length": 31,
+      "meta_description": "",
+      "description_length": 0,
+      "canonical": "",
+      "h1_count": 1,
+      "h2_count": 5,
+      "images": 12,
+      "images_missing_alt": 8,
+      "internal_links": 34,
+      "structured_data_blocks": 1,
+      "hreflang": [],
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "missing_meta_description",
+          "message": "Missing meta description."
+        },
+        {
+          "severity": "warning",
+          "code": "missing_canonical",
+          "message": "No canonical link was detected."
+        },
+        {
+          "severity": "warning",
+          "code": "images_missing_alt",
+          "message": "8 image(s) have missing or empty alt text."
+        },
+        {
+          "severity": "warning",
+          "code": "noindex",
+          "message": "Page declares noindex in its meta robots directive."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io/2026/09/24/",
+      "final_url": "https://procalculation.io/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "redirected": true,
+      "title": "Landing Page - ProCalculation",
+      "title_length": 29,
+      "meta_description": "ProCalculation academic tools",
+      "description_length": 29,
+      "canonical": "https://procalculation.io/",
+      "h1_count": 1,
+      "h2_count": 5,
+      "images": 4,
+      "images_missing_alt": 0,
+      "internal_links": 48,
+      "structured_data_blocks": 2,
+      "hreflang": [],
+      "issues": [
+        {
+          "severity": "info",
+          "code": "redirect",
+          "message": "URL redirects to https://procalculation.io/"
+        },
+        {
+          "severity": "warning",
+          "code": "duplicate_title",
+          "message": "Duplicate title found on 3 crawled pages."
+        },
+        {
+          "severity": "warning",
+          "code": "duplicate_meta_description",
+          "message": "Duplicate meta description found on 3 crawled pages."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io/grade-converter/?letter-to-gpa",
+      "final_url": "https://procalculation.io/grade-converter/?letter-to-gpa",
+      "status_code": 200,
+      "content_type": "text/html",
+      "redirected": false,
+      "title": "Grade Converter - ProCalculation Grade Converter — ProCalculation",
+      "title_length": 65,
+      "meta_description": "Convert between percentage, GPA, CGPA and letter grades using a selected grading scale. Pick a conversion above, enter your grade, and get an instant result",
+      "description_length": 156,
+      "canonical": "https://procalculation.io/grade-converter/",
+      "h1_count": 1,
+      "h2_count": 9,
+      "images": 2,
+      "images_missing_alt": 0,
+      "internal_links": 32,
+      "structured_data_blocks": 1,
+      "hreflang": [],
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "long_title",
+          "message": "Title is longer than 60 characters (heuristic)."
+        },
+        {
+          "severity": "warning",
+          "code": "duplicate_meta_description",
+          "message": "Duplicate meta description found on 2 crawled pages."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io/final-grade-calculator",
+      "final_url": "https://procalculation.io/final-grade-calculator/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "redirected": false,
+      "title": "Final Grade Calculator - ProCalculation",
+      "title_length": 39,
+      "meta_description": "Home › Tools › Grade Planning › Final Grade",
+      "description_length": 43,
+      "canonical": "https://procalculation.io/final-grade-calculator/",
+      "h1_count": 1,
+      "h2_count": 11,
+      "images": 4,
+      "images_missing_alt": 0,
+      "internal_links": 40,
+      "structured_data_blocks": 1,
+      "hreflang": [],
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "duplicate_title",
+          "message": "Duplicate title found on 3 crawled pages."
+        },
+        {
+          "severity": "warning",
+          "code": "duplicate_meta_description",
+          "message": "Duplicate meta description found on 3 crawled pages."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io/credit-converter",
+      "final_url": "https://procalculation.io/credit-converter/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "redirected": false,
+      "title": "Credit Converter - ProCalculation",
+      "title_length": 33,
+      "meta_description": "Convert between ECTS and local university credits for transfer, study abroad and academic planning.",
+      "description_length": 99,
+      "canonical": "https://procalculation.io/credit-converter/",
+      "h1_count": 1,
+      "h2_count": 9,
+      "images": 4,
+      "images_missing_alt": 0,
+      "internal_links": 32,
+      "structured_data_blocks": 1,
+      "hreflang": [],
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "duplicate_title",
+          "message": "Duplicate title found on 2 crawled pages."
+        },
+        {
+          "severity": "warning",
+          "code": "duplicate_meta_description",
+          "message": "Duplicate meta description found on 2 crawled pages."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io/my-dashboard/",
+      "final_url": "https://procalculation.io/wp-login.php?redirect_to=https%3A%2F%2Fprocalculation.io%2Fmy-dashboard%2F",
+      "status_code": 200,
+      "content_type": "text/html",
+      "redirected": true,
+      "title": "Log In ‹ ProCalculation — WordPress",
+      "title_length": 35,
+      "meta_description": "",
+      "description_length": 0,
+      "canonical": "",
+      "h1_count": 2,
+      "h2_count": 0,
+      "images": 0,
+      "images_missing_alt": 0,
+      "internal_links": 2,
+      "structured_data_blocks": 0,
+      "hreflang": [],
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "missing_meta_description",
+          "message": "Missing meta description."
+        },
+        {
+          "severity": "warning",
+          "code": "missing_canonical",
+          "message": "No canonical link was detected."
+        },
+        {
+          "severity": "warning",
+          "code": "multiple_h1",
+          "message": "More than one H1 heading was detected."
+        },
+        {
+          "severity": "warning",
+          "code": "noindex",
+          "message": "Page declares noindex in its meta robots directive."
+        },
+        {
+          "severity": "info",
+          "code": "no_json_ld",
+          "message": "No JSON-LD structured data block was detected."
+        },
+        {
+          "severity": "info",
+          "code": "redirect",
+          "message": "URL redirects to https://procalculation.io/wp-login.php?redirect_to=https%3A%2F%2Fprocalculation.io%2Fmy-dashboard%2F"
+        },
+        {
+          "severity": "warning",
+          "code": "duplicate_title",
+          "message": "Duplicate title found on 2 crawled pages."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io/grade-planning/scholarship-gpa-tracker/",
+      "final_url": "https://procalculation.io/scholarship-gpa-tracker/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "redirected": true,
+      "title": "Scholarship GPA Tracker - ProCalculation",
+      "title_length": 40,
+      "meta_description": "One primary calculator only. Related tools appear as links below.",
+      "description_length": 65,
+      "canonical": "https://procalculation.io/scholarship-gpa-tracker/",
+      "h1_count": 1,
+      "h2_count": 10,
+      "images": 4,
+      "images_missing_alt": 0,
+      "internal_links": 32,
+      "structured_data_blocks": 1,
+      "hreflang": [],
+      "issues": [
+        {
+          "severity": "info",
+          "code": "redirect",
+          "message": "URL redirects to https://procalculation.io/scholarship-gpa-tracker/"
+        },
+        {
+          "severity": "warning",
+          "code": "duplicate_title",
+          "message": "Duplicate title found on 2 crawled pages."
+        },
+        {
+          "severity": "warning",
+          "code": "duplicate_meta_description",
+          "message": "Duplicate meta description found on 5 crawled pages."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io/gpa-calculators/cgpa-calculator/",
+      "final_url": "https://procalculation.io/cgpa-calculator/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "redirected": true,
+      "title": "CGPA Calculator - ProCalculation",
+      "title_length": 32,
+      "meta_description": "One primary calculator only. Related tools appear as links below.",
+      "description_length": 65,
+      "canonical": "https://procalculation.io/cgpa-calculator/",
+      "h1_count": 1,
+      "h2_count": 11,
+      "images": 4,
+      "images_missing_alt": 0,
+      "internal_links": 32,
+      "structured_data_blocks": 1,
+      "hreflang": [],
+      "issues": [
+        {
+          "severity": "info",
+          "code": "redirect",
+          "message": "URL redirects to https://procalculation.io/cgpa-calculator/"
+        },
+        {
+          "severity": "warning",
+          "code": "duplicate_title",
+          "message": "Duplicate title found on 2 crawled pages."
+        },
+        {
+          "severity": "warning",
+          "code": "duplicate_meta_description",
+          "message": "Duplicate meta description found on 5 crawled pages."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io/grade-planning/final-grade-calculator/",
+      "final_url": "https://procalculation.io/final-grade-calculator/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "redirected": true,
+      "title": "Final Grade Calculator - ProCalculation",
+      "title_length": 39,
+      "meta_description": "Home › Tools › Grade Planning › Final Grade",
+      "description_length": 43,
+      "canonical": "https://procalculation.io/final-grade-calculator/",
+      "h1_count": 1,
+      "h2_count": 11,
+      "images": 4,
+      "images_missing_alt": 0,
+      "internal_links": 40,
+      "structured_data_blocks": 1,
+      "hreflang": [],
+      "issues": [
+        {
+          "severity": "info",
+          "code": "redirect",
+          "message": "URL redirects to https://procalculation.io/final-grade-calculator/"
+        },
+        {
+          "severity": "warning",
+          "code": "duplicate_title",
+          "message": "Duplicate title found on 3 crawled pages."
+        },
+        {
+          "severity": "warning",
+          "code": "duplicate_meta_description",
+          "message": "Duplicate meta description found on 3 crawled pages."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io/gpa-calculator/%22",
+      "final_url": "https://procalculation.io/gpa-calculator/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "redirected": true,
+      "title": "GPA Calculator - ProCalculation",
+      "title_length": 31,
+      "meta_description": "Calculate your GPA from courses, credits and grades. This is the main GPA page — Weighted, Unweighted and Semester modes use the same engine with",
+      "description_length": 145,
+      "canonical": "https://procalculation.io/gpa-calculator/",
+      "h1_count": 1,
+      "h2_count": 9,
+      "images": 4,
+      "images_missing_alt": 0,
+      "internal_links": 32,
+      "structured_data_blocks": 1,
+      "hreflang": [],
+      "issues": [
+        {
+          "severity": "info",
+          "code": "redirect",
+          "message": "URL redirects to https://procalculation.io/gpa-calculator/"
+        },
+        {
+          "severity": "warning",
+          "code": "duplicate_title",
+          "message": "Duplicate title found on 2 crawled pages."
+        },
+        {
+          "severity": "warning",
+          "code": "duplicate_meta_description",
+          "message": "Duplicate meta description found on 2 crawled pages."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io/forgot-password/",
+      "final_url": "https://procalculation.io/forgot-password/",
+      "status_code": 200,
+      "content_type": "text/html",
+      "redirected": false,
+      "title": "Forgot Password - ProCalculation",
+      "title_length": 32,
+      "meta_description": "",
+      "description_length": 0,
+      "canonical": "",
+      "h1_count": 1,
+      "h2_count": 2,
+      "images": 5,
+      "images_missing_alt": 0,
+      "internal_links": 27,
+      "structured_data_blocks": 1,
+      "hreflang": [],
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "missing_meta_description",
+          "message": "Missing meta description."
+        },
+        {
+          "severity": "warning",
+          "code": "missing_canonical",
+          "message": "No canonical link was detected."
+        },
+        {
+          "severity": "warning",
+          "code": "noindex",
+          "message": "Page declares noindex in its meta robots directive."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io/wp-login.php?action=lostpassword",
+      "final_url": "https://procalculation.io/wp-login.php?action=lostpassword",
+      "status_code": 200,
+      "content_type": "text/html",
+      "redirected": false,
+      "title": "Lost Password ‹ ProCalculation — WordPress",
+      "title_length": 42,
+      "meta_description": "",
+      "description_length": 0,
+      "canonical": "",
+      "h1_count": 2,
+      "h2_count": 0,
+      "images": 0,
+      "images_missing_alt": 0,
+      "internal_links": 2,
+      "structured_data_blocks": 0,
+      "hreflang": [],
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "missing_meta_description",
+          "message": "Missing meta description."
+        },
+        {
+          "severity": "warning",
+          "code": "missing_canonical",
+          "message": "No canonical link was detected."
+        },
+        {
+          "severity": "warning",
+          "code": "multiple_h1",
+          "message": "More than one H1 heading was detected."
+        },
+        {
+          "severity": "warning",
+          "code": "noindex",
+          "message": "Page declares noindex in its meta robots directive."
+        },
+        {
+          "severity": "info",
+          "code": "no_json_ld",
+          "message": "No JSON-LD structured data block was detected."
+        }
+      ]
+    },
+    {
+      "url": "https://procalculation.io/wp-login.php",
+      "final_url": "https://procalculation.io/wp-login.php",
+      "status_code": 200,
+      "content_type": "text/html",
+      "redirected": false,
+      "title": "Log In ‹ ProCalculation — WordPress",
+      "title_length": 35,
+      "meta_description": "",
+      "description_length": 0,
+      "canonical": "",
+      "h1_count": 2,
+      "h2_count": 0,
+      "images": 0,
+      "images_missing_alt": 0,
+      "internal_links": 2,
+      "structured_data_blocks": 0,
+      "hreflang": [],
+      "issues": [
+        {
+          "severity": "warning",
+          "code": "missing_meta_description",
+          "message": "Missing meta description."
+        },
+        {
+          "severity": "warning",
+          "code": "missing_canonical",
+          "message": "No canonical link was detected."
+        },
+        {
+          "severity": "warning",
+          "code": "multiple_h1",
+          "message": "More than one H1 heading was detected."
+        },
+        {
+          "severity": "warning",
+          "code": "noindex",
+          "message": "Page declares noindex in its meta robots directive."
+        },
+        {
+          "severity": "info",
+          "code": "no_json_ld",
+          "message": "No JSON-LD structured data block was detected."
+        },
+        {
+          "severity": "warning",
+          "code": "duplicate_title",
+          "message": "Duplicate title found on 2 crawled pages."
         }
       ]
     }
@@ -665,25 +1522,157 @@
       "url": "https://procalculation.io/how-to-improve-your-gpa-10-practical-strategies-for-college-students/",
       "severity": "warning",
       "code": "long_title",
-      "message": "Title is longer than 60 characters."
+      "message": "Title is longer than 60 characters (heuristic)."
+    },
+    {
+      "url": "https://procalculation.io/how-to-improve-your-gpa-10-practical-strategies-for-college-students/",
+      "severity": "warning",
+      "code": "images_missing_alt",
+      "message": "1 image(s) have missing or empty alt text."
     },
     {
       "url": "https://procalculation.io/ects-to-us-credits-conversion-a-complete-guide-for-students/",
       "severity": "warning",
       "code": "long_title",
-      "message": "Title is longer than 60 characters."
+      "message": "Title is longer than 60 characters (heuristic)."
+    },
+    {
+      "url": "https://procalculation.io/ects-to-us-credits-conversion-a-complete-guide-for-students/",
+      "severity": "warning",
+      "code": "images_missing_alt",
+      "message": "1 image(s) have missing or empty alt text."
     },
     {
       "url": "https://procalculation.io/what-gpa-do-i-need-how-to-calculate-your-target-gpa/",
       "severity": "warning",
       "code": "long_title",
-      "message": "Title is longer than 60 characters."
+      "message": "Title is longer than 60 characters (heuristic)."
+    },
+    {
+      "url": "https://procalculation.io/what-gpa-do-i-need-how-to-calculate-your-target-gpa/",
+      "severity": "warning",
+      "code": "images_missing_alt",
+      "message": "1 image(s) have missing or empty alt text."
     },
     {
       "url": "https://procalculation.io/how-to-calculate-gpa-a-simple-step-by-step-guide-for-students/",
       "severity": "warning",
       "code": "long_title",
-      "message": "Title is longer than 60 characters."
+      "message": "Title is longer than 60 characters (heuristic)."
+    },
+    {
+      "url": "https://procalculation.io/how-to-calculate-gpa-a-simple-step-by-step-guide-for-students/",
+      "severity": "warning",
+      "code": "images_missing_alt",
+      "message": "1 image(s) have missing or empty alt text."
+    },
+    {
+      "url": "https://procalculation.io/",
+      "severity": "warning",
+      "code": "duplicate_title",
+      "message": "Duplicate title found on 3 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/",
+      "severity": "warning",
+      "code": "duplicate_meta_description",
+      "message": "Duplicate meta description found on 3 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/final-grade-calculator/",
+      "severity": "warning",
+      "code": "duplicate_title",
+      "message": "Duplicate title found on 3 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/final-grade-calculator/",
+      "severity": "warning",
+      "code": "duplicate_meta_description",
+      "message": "Duplicate meta description found on 3 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/contact-us/",
+      "severity": "warning",
+      "code": "duplicate_title",
+      "message": "Duplicate title found on 2 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/contact-us/",
+      "severity": "warning",
+      "code": "duplicate_meta_description",
+      "message": "Duplicate meta description found on 2 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/about-us/",
+      "severity": "warning",
+      "code": "duplicate_title",
+      "message": "Duplicate title found on 2 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/about-us/",
+      "severity": "warning",
+      "code": "duplicate_meta_description",
+      "message": "Duplicate meta description found on 2 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/gpa-calculator/",
+      "severity": "warning",
+      "code": "duplicate_title",
+      "message": "Duplicate title found on 2 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/gpa-calculator/",
+      "severity": "warning",
+      "code": "duplicate_meta_description",
+      "message": "Duplicate meta description found on 2 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/credit-converter/",
+      "severity": "warning",
+      "code": "duplicate_title",
+      "message": "Duplicate title found on 2 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/credit-converter/",
+      "severity": "warning",
+      "code": "duplicate_meta_description",
+      "message": "Duplicate meta description found on 2 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/scholarship-gpa-tracker/",
+      "severity": "warning",
+      "code": "duplicate_title",
+      "message": "Duplicate title found on 2 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/scholarship-gpa-tracker/",
+      "severity": "warning",
+      "code": "duplicate_meta_description",
+      "message": "Duplicate meta description found on 5 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/grade-converter/",
+      "severity": "warning",
+      "code": "duplicate_meta_description",
+      "message": "Duplicate meta description found on 2 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/target-gpa-planner/",
+      "severity": "warning",
+      "code": "duplicate_meta_description",
+      "message": "Duplicate meta description found on 5 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/cgpa-calculator/",
+      "severity": "warning",
+      "code": "duplicate_title",
+      "message": "Duplicate title found on 2 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/cgpa-calculator/",
+      "severity": "warning",
+      "code": "duplicate_meta_description",
+      "message": "Duplicate meta description found on 5 crawled pages."
     },
     {
       "url": "https://procalculation.io/ects-to-credits-converter/",
@@ -750,12 +1739,367 @@
       "severity": "warning",
       "code": "missing_meta_description",
       "message": "Missing meta description."
+    },
+    {
+      "url": "https://procalculation.io/category/uncategorized/",
+      "severity": "warning",
+      "code": "images_missing_alt",
+      "message": "8 image(s) have missing or empty alt text."
+    },
+    {
+      "url": "https://procalculation.io",
+      "severity": "warning",
+      "code": "duplicate_title",
+      "message": "Duplicate title found on 3 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io",
+      "severity": "warning",
+      "code": "duplicate_meta_description",
+      "message": "Duplicate meta description found on 3 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/about-us",
+      "severity": "warning",
+      "code": "duplicate_title",
+      "message": "Duplicate title found on 2 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/about-us",
+      "severity": "warning",
+      "code": "duplicate_meta_description",
+      "message": "Duplicate meta description found on 2 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/contact-us",
+      "severity": "warning",
+      "code": "duplicate_title",
+      "message": "Duplicate title found on 2 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/contact-us",
+      "severity": "warning",
+      "code": "duplicate_meta_description",
+      "message": "Duplicate meta description found on 2 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/student-login/",
+      "severity": "warning",
+      "code": "missing_meta_description",
+      "message": "Missing meta description."
+    },
+    {
+      "url": "https://procalculation.io/student-login/",
+      "severity": "warning",
+      "code": "missing_canonical",
+      "message": "No canonical link was detected."
+    },
+    {
+      "url": "https://procalculation.io/student-login/",
+      "severity": "warning",
+      "code": "noindex",
+      "message": "Page declares noindex in its meta robots directive."
+    },
+    {
+      "url": "https://procalculation.io/student-register/",
+      "severity": "warning",
+      "code": "missing_meta_description",
+      "message": "Missing meta description."
+    },
+    {
+      "url": "https://procalculation.io/student-register/",
+      "severity": "warning",
+      "code": "missing_canonical",
+      "message": "No canonical link was detected."
+    },
+    {
+      "url": "https://procalculation.io/student-register/",
+      "severity": "warning",
+      "code": "noindex",
+      "message": "Page declares noindex in its meta robots directive."
+    },
+    {
+      "url": "https://procalculation.io/author/gmsdevelopers4gmail-com/",
+      "severity": "warning",
+      "code": "missing_meta_description",
+      "message": "Missing meta description."
+    },
+    {
+      "url": "https://procalculation.io/author/gmsdevelopers4gmail-com/",
+      "severity": "warning",
+      "code": "missing_canonical",
+      "message": "No canonical link was detected."
+    },
+    {
+      "url": "https://procalculation.io/author/gmsdevelopers4gmail-com/",
+      "severity": "warning",
+      "code": "images_missing_alt",
+      "message": "8 image(s) have missing or empty alt text."
+    },
+    {
+      "url": "https://procalculation.io/author/gmsdevelopers4gmail-com/",
+      "severity": "warning",
+      "code": "noindex",
+      "message": "Page declares noindex in its meta robots directive."
+    },
+    {
+      "url": "https://procalculation.io/2026/09/24/",
+      "severity": "info",
+      "code": "redirect",
+      "message": "URL redirects to https://procalculation.io/"
+    },
+    {
+      "url": "https://procalculation.io/2026/09/24/",
+      "severity": "warning",
+      "code": "duplicate_title",
+      "message": "Duplicate title found on 3 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/2026/09/24/",
+      "severity": "warning",
+      "code": "duplicate_meta_description",
+      "message": "Duplicate meta description found on 3 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/grade-converter/?letter-to-gpa",
+      "severity": "warning",
+      "code": "long_title",
+      "message": "Title is longer than 60 characters (heuristic)."
+    },
+    {
+      "url": "https://procalculation.io/grade-converter/?letter-to-gpa",
+      "severity": "warning",
+      "code": "duplicate_meta_description",
+      "message": "Duplicate meta description found on 2 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/final-grade-calculator",
+      "severity": "warning",
+      "code": "duplicate_title",
+      "message": "Duplicate title found on 3 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/final-grade-calculator",
+      "severity": "warning",
+      "code": "duplicate_meta_description",
+      "message": "Duplicate meta description found on 3 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/credit-converter",
+      "severity": "warning",
+      "code": "duplicate_title",
+      "message": "Duplicate title found on 2 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/credit-converter",
+      "severity": "warning",
+      "code": "duplicate_meta_description",
+      "message": "Duplicate meta description found on 2 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/my-dashboard/",
+      "severity": "warning",
+      "code": "missing_meta_description",
+      "message": "Missing meta description."
+    },
+    {
+      "url": "https://procalculation.io/my-dashboard/",
+      "severity": "warning",
+      "code": "missing_canonical",
+      "message": "No canonical link was detected."
+    },
+    {
+      "url": "https://procalculation.io/my-dashboard/",
+      "severity": "warning",
+      "code": "multiple_h1",
+      "message": "More than one H1 heading was detected."
+    },
+    {
+      "url": "https://procalculation.io/my-dashboard/",
+      "severity": "warning",
+      "code": "noindex",
+      "message": "Page declares noindex in its meta robots directive."
+    },
+    {
+      "url": "https://procalculation.io/my-dashboard/",
+      "severity": "info",
+      "code": "no_json_ld",
+      "message": "No JSON-LD structured data block was detected."
+    },
+    {
+      "url": "https://procalculation.io/my-dashboard/",
+      "severity": "info",
+      "code": "redirect",
+      "message": "URL redirects to https://procalculation.io/wp-login.php?redirect_to=https%3A%2F%2Fprocalculation.io%2Fmy-dashboard%2F"
+    },
+    {
+      "url": "https://procalculation.io/my-dashboard/",
+      "severity": "warning",
+      "code": "duplicate_title",
+      "message": "Duplicate title found on 2 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/grade-planning/scholarship-gpa-tracker/",
+      "severity": "info",
+      "code": "redirect",
+      "message": "URL redirects to https://procalculation.io/scholarship-gpa-tracker/"
+    },
+    {
+      "url": "https://procalculation.io/grade-planning/scholarship-gpa-tracker/",
+      "severity": "warning",
+      "code": "duplicate_title",
+      "message": "Duplicate title found on 2 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/grade-planning/scholarship-gpa-tracker/",
+      "severity": "warning",
+      "code": "duplicate_meta_description",
+      "message": "Duplicate meta description found on 5 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/gpa-calculators/cgpa-calculator/",
+      "severity": "info",
+      "code": "redirect",
+      "message": "URL redirects to https://procalculation.io/cgpa-calculator/"
+    },
+    {
+      "url": "https://procalculation.io/gpa-calculators/cgpa-calculator/",
+      "severity": "warning",
+      "code": "duplicate_title",
+      "message": "Duplicate title found on 2 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/gpa-calculators/cgpa-calculator/",
+      "severity": "warning",
+      "code": "duplicate_meta_description",
+      "message": "Duplicate meta description found on 5 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/grade-planning/final-grade-calculator/",
+      "severity": "info",
+      "code": "redirect",
+      "message": "URL redirects to https://procalculation.io/final-grade-calculator/"
+    },
+    {
+      "url": "https://procalculation.io/grade-planning/final-grade-calculator/",
+      "severity": "warning",
+      "code": "duplicate_title",
+      "message": "Duplicate title found on 3 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/grade-planning/final-grade-calculator/",
+      "severity": "warning",
+      "code": "duplicate_meta_description",
+      "message": "Duplicate meta description found on 3 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/gpa-calculator/%22",
+      "severity": "info",
+      "code": "redirect",
+      "message": "URL redirects to https://procalculation.io/gpa-calculator/"
+    },
+    {
+      "url": "https://procalculation.io/gpa-calculator/%22",
+      "severity": "warning",
+      "code": "duplicate_title",
+      "message": "Duplicate title found on 2 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/gpa-calculator/%22",
+      "severity": "warning",
+      "code": "duplicate_meta_description",
+      "message": "Duplicate meta description found on 2 crawled pages."
+    },
+    {
+      "url": "https://procalculation.io/forgot-password/",
+      "severity": "warning",
+      "code": "missing_meta_description",
+      "message": "Missing meta description."
+    },
+    {
+      "url": "https://procalculation.io/forgot-password/",
+      "severity": "warning",
+      "code": "missing_canonical",
+      "message": "No canonical link was detected."
+    },
+    {
+      "url": "https://procalculation.io/forgot-password/",
+      "severity": "warning",
+      "code": "noindex",
+      "message": "Page declares noindex in its meta robots directive."
+    },
+    {
+      "url": "https://procalculation.io/wp-login.php?action=lostpassword",
+      "severity": "warning",
+      "code": "missing_meta_description",
+      "message": "Missing meta description."
+    },
+    {
+      "url": "https://procalculation.io/wp-login.php?action=lostpassword",
+      "severity": "warning",
+      "code": "missing_canonical",
+      "message": "No canonical link was detected."
+    },
+    {
+      "url": "https://procalculation.io/wp-login.php?action=lostpassword",
+      "severity": "warning",
+      "code": "multiple_h1",
+      "message": "More than one H1 heading was detected."
+    },
+    {
+      "url": "https://procalculation.io/wp-login.php?action=lostpassword",
+      "severity": "warning",
+      "code": "noindex",
+      "message": "Page declares noindex in its meta robots directive."
+    },
+    {
+      "url": "https://procalculation.io/wp-login.php?action=lostpassword",
+      "severity": "info",
+      "code": "no_json_ld",
+      "message": "No JSON-LD structured data block was detected."
+    },
+    {
+      "url": "https://procalculation.io/wp-login.php",
+      "severity": "warning",
+      "code": "missing_meta_description",
+      "message": "Missing meta description."
+    },
+    {
+      "url": "https://procalculation.io/wp-login.php",
+      "severity": "warning",
+      "code": "missing_canonical",
+      "message": "No canonical link was detected."
+    },
+    {
+      "url": "https://procalculation.io/wp-login.php",
+      "severity": "warning",
+      "code": "multiple_h1",
+      "message": "More than one H1 heading was detected."
+    },
+    {
+      "url": "https://procalculation.io/wp-login.php",
+      "severity": "warning",
+      "code": "noindex",
+      "message": "Page declares noindex in its meta robots directive."
+    },
+    {
+      "url": "https://procalculation.io/wp-login.php",
+      "severity": "info",
+      "code": "no_json_ld",
+      "message": "No JSON-LD structured data block was detected."
+    },
+    {
+      "url": "https://procalculation.io/wp-login.php",
+      "severity": "warning",
+      "code": "duplicate_title",
+      "message": "Duplicate title found on 2 crawled pages."
     }
   ],
   "limitations": [
     "Read-only public-page audit; no WordPress data is changed.",
-    "Crawl is limited to URLs discovered in the public sitemap, up to 300 pages.",
-    "This audit does not measure Core Web Vitals, rankings, backlinks, or Google indexing status.",
-    "Title and description length thresholds are heuristic, not Google ranking rules."
+    "Crawl follows sitemap URLs and discovered same-host links, up to the configured page limit.",
+    "Internal target checks are capped and may include query variants.",
+    "Title and description length thresholds are heuristic, not Google ranking rules.",
+    "This crawler does not measure rankings, Core Web Vitals, backlinks, Google indexing or search demand."
   ]
 }
