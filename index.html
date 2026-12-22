@@ -649,10 +649,15 @@ async function checkAccess(){
    authMessage.textContent=statusMessage;await sb.auth.signOut();currentProfile=null;updateUI();showAuth('login');return;
   }
   if(data.role==='super_admin'){
-   currentProfile=data;hideAuth();updateUI();await loadRequests();await loadReviewPosts();
-   if(!sharedVideoRepairStarted){sharedVideoRepairStarted=true;await repairSharedVideos()}
-  }else if(data.role==='member'){currentProfile=data;hideAuth();updateUI();await loadReviewPosts()}
-  else{await sb.auth.signOut();currentProfile=null;updateUI();showAuth('login')}
+   currentProfile=data;hideAuth();updateUI();
+   // Authentication must not depend on optional dashboard integrations.
+   // Load each workspace feed independently so a failing API cannot reset a valid session.
+   Promise.resolve().then(()=>loadRequests()).catch(err=>console.error('Admin registrations feed unavailable:',err));
+   Promise.resolve().then(()=>loadReviewPosts()).catch(err=>console.error('Content review feed unavailable:',err));
+  }else if(data.role==='member'){
+   currentProfile=data;hideAuth();updateUI();
+   Promise.resolve().then(()=>loadReviewPosts()).catch(err=>console.error('Member review feed unavailable:',err));
+  }else{await sb.auth.signOut();currentProfile=null;updateUI();showAuth('login')}
  }catch(err){
   currentProfile=null;
   try{updateUI()}catch(uiError){console.error('Dashboard recovery UI error:',uiError)}
