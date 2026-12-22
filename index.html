@@ -1065,7 +1065,6 @@ async function loadTechnicalSeoReport(){
  }catch(e){status.textContent='Audit report unavailable';status.style.background='#44351d';status.style.color='#f5ce83';issues.innerHTML='<div class="empty">'+esc(e.message||String(e))+'</div>';}
  finally{if(btn){btn.disabled=false;btn.textContent='Refresh audit report';}}
 }
-</script></body></html>
 +(v*rpm/1000).toLocaleString(undefined,{maximumFractionDigits:2})+'. Assumes visitors equal monetised page views; actual results will differ.';}
 function pcsiQueueAuditRecommendations(){const a=pcsiRead('approvals'),issues=pcsiAllIssues();issues.slice(0,30).forEach(x=>{if(!a.some(y=>y.url===x.url&&y.code===x.code))a.push({title:x.code+' — '+(new URL(x.url).pathname),detail:x.message+' Affected URL: '+x.url,status:'Pending review',url:x.url,code:x.code});});pcsiStore('approvals',a);pcsiRender();}
 function pcsiDecideApproval(i,yes){const a=pcsiRead('approvals');if(!a[i])return;a[i].status=yes?'Approved for implementation planning':'Rejected';a[i].decided_at=new Date().toISOString();pcsiStore('approvals',a);pcsiRender();}
