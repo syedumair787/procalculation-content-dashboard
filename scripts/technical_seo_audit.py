@@ -20,14 +20,16 @@ class Parser(HTMLParser):
   super().__init__(convert_charrefs=True)
   self.title=""; self.in_title=False; self.description=""; self.robots=""; self.canonical=""
   self.h1=[]; self.h2=[]; self.images=0; self.missing_alt=0; self.links=[]; self.hreflang=[]
-  self.schema_types=[]; self.text=[]; self._heading=None
+  self.schema_types=[]; self.text=[]; self._heading=None; self.viewport=""; self.lang=""
  def handle_starttag(self,tag,attrs):
   a=dict(attrs)
+  if tag=="html": self.lang=(a.get("lang") or "").strip()
   if tag=="title": self.in_title=True
   elif tag=="meta":
    n=(a.get("name") or "").lower()
    if n=="description": self.description=(a.get("content") or "").strip()
    if n=="robots": self.robots=(a.get("content") or "").strip()
+   if n=="viewport": self.viewport=(a.get("content") or "").strip()
   elif tag=="link":
    rel=(a.get("rel") or "").lower().split()
    if "canonical" in rel: self.canonical=a.get("href","").strip()
@@ -91,7 +93,7 @@ def main():
   url=queue.popleft()
   if url in page_by_url: continue
   st,final,ctype,body=fetch(url)
-  row={"url":url,"final_url":final,"status_code":st,"content_type":ctype.split(";")[0],"redirected":bool(final.rstrip("/")!=url.rstrip("/")),"title":"","title_length":0,"meta_description":"","description_length":0,"canonical":"","h1_count":0,"h2_count":0,"images":0,"images_missing_alt":0,"internal_links":0,"structured_data_blocks":0,"hreflang":[],"issues":[]}
+  row={"url":url,"final_url":final,"status_code":st,"content_type":ctype.split(";")[0],"redirected":bool(final.rstrip("/")!=url.rstrip("/")),"title":"","title_length":0,"meta_description":"","description_length":0,"canonical":"","h1_count":0,"h2_count":0,"images":0,"images_missing_alt":0,"internal_links":0,"structured_data_blocks":0,"hreflang":[],"viewport":"","html_lang":"","internal_link_targets":[],"issues":[]}
   local=[]
   if st==0 or st>=400: issue(local,"error","http_error","Page could not be retrieved (HTTP "+str(st)+").")
   elif "text/html" in ctype.lower():
@@ -99,7 +101,7 @@ def main():
    try: p.feed(body.decode("utf-8","replace"))
    except Exception: pass
    title=p.title.strip()
-   row.update(title=title,title_length=len(title),meta_description=p.description,description_length=len(p.description),canonical=urljoin(final,p.canonical) if p.canonical else "",h1_count=sum(bool(x.strip()) for x in p.h1),h2_count=sum(bool(x.strip()) for x in p.h2),images=p.images,images_missing_alt=p.missing_alt,structured_data_blocks=len(p.schema_types),hreflang=p.hreflang)
+   row.update(title=title,title_length=len(title),meta_description=p.description,description_length=len(p.description),canonical=urljoin(final,p.canonical) if p.canonical else "",h1_count=sum(bool(x.strip()) for x in p.h1),h2_count=sum(bool(x.strip()) for x in p.h2),images=p.images,images_missing_alt=p.missing_alt,structured_data_blocks=len(p.schema_types),hreflang=p.hreflang,viewport=p.viewport,html_lang=p.lang)
    if not title: issue(local,"error","missing_title","Missing page title.")
    elif len(title)>60: issue(local,"warning","long_title","Title is longer than 60 characters (heuristic).")
    elif len(title)<20: issue(local,"warning","short_title","Title is shorter than 20 characters (heuristic).")
@@ -112,11 +114,13 @@ def main():
    if row["images_missing_alt"]: issue(local,"warning","images_missing_alt",str(row["images_missing_alt"])+" image(s) have missing or empty alt text.")
    if "noindex" in (p.robots or "").lower(): issue(local,"warning","noindex","Page declares noindex in its meta robots directive.")
    if not p.schema_types: issue(local,"info","no_json_ld","No JSON-LD structured data block was detected.")
+   if not p.viewport: issue(local,"warning","missing_viewport","No responsive viewport meta tag was detected.")
+   if not p.lang: issue(local,"info","missing_html_lang","The HTML element has no lang attribute.")
    for href in p.links:
     absolute=urldefrag(urljoin(final,href))[0]
     parsed=urlparse(absolute)
     if parsed.scheme in ("http","https") and parsed.netloc.lower()==HOST:
-     internal_targets.add(absolute); row["internal_links"]+=1
+     internal_targets.add(absolute); row["internal_links"]+=1; row["internal_link_targets"].append(absolute)
      if absolute not in queued and absolute not in page_by_url and len(queued)<MAX_PAGES*3:
       queue.append(absolute); queued.add(absolute)
   else: issue(local,"info","not_html","URL did not return HTML.")
@@ -139,8 +143,11 @@ def main():
   st,final,ctype,_=fetch(target); checked[target]=st
   time.sleep(0.1)
  for p in pages:
-  # Only report a broken internal link when this page itself linked to it; targets are cross-checked from the set.
-  pass
+  page_broken=[{"url":u,"status_code":checked.get(u,0)} for u in p.get("internal_link_targets",[]) if not checked.get(u) or checked.get(u)>=400]
+  if page_broken:
+   issue(p["issues"],"error","broken_internal_link",str(len(page_broken))+" broken internal destination(s) linked from this page.")
+   p["broken_internal_links"]=page_broken
+  else: p["broken_internal_links"]=[]
  broken=[{"url":u,"status_code":st} for u,st in checked.items() if not st or st>=400]
  if broken:
   for p in pages:
@@ -150,7 +157,7 @@ def main():
  # Per-page issue collection and report.
  issues=[{"url":p["url"],**x} for p in pages for x in p["issues"]]
  counts={k:sum(1 for x in issues if x["severity"]==k) for k in ("error","warning","info")}
- report={"site":BASE,"generated_at":datetime.now(timezone.utc).isoformat(),"crawler_version":"2.0.0","pages_discovered":len(seed),"pages_crawled":len(pages),"internal_targets_checked":len(checked),"broken_internal_targets":broken,"issues_summary":counts,"issue_count":len(issues),"pages":pages,"issues":issues,"limitations":["Read-only public-page audit; no WordPress data is changed.","Crawl follows sitemap URLs and discovered same-host links, up to the configured page limit.","Internal target checks are capped and may include query variants.","Title and description length thresholds are heuristic, not Google ranking rules.","This crawler does not measure rankings, Core Web Vitals, backlinks, Google indexing or search demand."]}
+ report={"site":BASE,"generated_at":datetime.now(timezone.utc).isoformat(),"crawler_version":"2.1.0","pages_discovered":len(seed),"pages_crawled":len(pages),"internal_targets_checked":len(checked),"broken_internal_targets":broken,"issues_summary":counts,"issue_count":len(issues),"pages":pages,"issues":issues,"limitations":["Read-only public-page audit; no WordPress data is changed.","Crawl follows sitemap URLs and discovered same-host links, up to the configured page limit.","Internal target checks are capped and may include query variants.","Broken internal destinations are attributed to pages when their link targets were checked.","Responsive viewport and HTML language presence are checked; this does not validate mobile usability or translation quality.","Title and description length thresholds are heuristic, not Google ranking rules.","This crawler does not measure rankings, Core Web Vitals, backlinks, Google indexing or search demand."]}
  os.makedirs("seo-data",exist_ok=True)
  with open("seo-data/latest.json","w",encoding="utf-8") as f: json.dump(report,f,ensure_ascii=False,indent=2)
  print("Crawled",len(pages),"pages; checked",len(checked),"internal targets; broken:",len(broken),"issues:",counts)
