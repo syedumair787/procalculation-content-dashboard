@@ -1,4 +1,5 @@
 name: ProCalculation Technical SEO Audit
+# Revalidated trigger: run a fresh read-only crawl after dashboard SEO module repair.
 on:
   workflow_dispatch:
   push:
