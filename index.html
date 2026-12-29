@@ -1016,21 +1016,30 @@ async function statsFetchMetaChunks(functionName,since,until){
  const reports=[];
  for(const range of chunks){
   const response=await sb.functions.invoke(functionName,{body:range});
-  if(response.error)throw new Error(functionName+' failed for '+range.since+' to '+range.until+': '+(response.error.message||'request error'));
+  if(response.error)throw new Error(functionName+' request failed for '+range.since+' to '+range.until+': '+(response.error.message||'request error'));
   const data=response.data;
-  if(!data||data.ok!==true)throw new Error(functionName+' failed for '+range.since+' to '+range.until+': '+(data?.error||'no successful report returned'));
+  if(!data)throw new Error(functionName+' returned no response for '+range.since+' to '+range.until+'.');
+  const identityOK=functionName==='facebook-page-insights-check'
+   ? !!data.page?.id
+   : !!(data.connected||data.instagram?.id);
+  if(!identityOK&&!data.ok)throw new Error(functionName+' could not verify the connected account for '+range.since+' to '+range.until+': '+(data.error||data.message||'account verification failed'));
   reports.push(data);
  }
  const metricNames=[...new Set(reports.flatMap(report=>(report.metrics||[]).map(metric=>metric.metric)))];
  const metrics=metricNames.map(name=>{
   const parts=reports.map(report=>(report.metrics||[]).find(metric=>metric.metric===name));
-  const failed=parts.find(part=>!part||part.ok!==true);
-  if(failed)return {metric:name,ok:false,error:failed?.error||'Metric missing from one or more date segments.',values:[]};
+  const allOK=parts.every(part=>part&&part.ok===true);
+  if(!allOK){
+   const errors=parts.filter(part=>!part||part.ok!==true).map(part=>part?.error||'Metric not returned for one or more date segments.').filter(Boolean);
+   return {metric:name,ok:false,error:[...new Set(errors)].join(' | '),values:[]};
+  }
   const values=parts.flatMap(part=>Array.isArray(part.values)?part.values:[]);
-  const numeric=values.map(item=>Number(item.value)).filter(Number.isFinite);
-  return {...parts[parts.length-1],values,total:numeric.reduce((a,b)=>a+b,0),latest:values.length?values[values.length-1].value:(parts[parts.length-1].latest??null)};
+  return {...parts[parts.length-1],ok:true,values};
  });
- return {...reports[reports.length-1],ok:true,metrics,requested_range:{since,until},range_chunks:chunks.length};
+ const last=reports[reports.length-1];
+ const successfulMetrics=metrics.filter(metric=>metric.ok).length;
+ return {...last,ok:successfulMetrics>0,connected:true,metrics,requested_range:{since,until},range_chunks:chunks.length,successful_metrics:successfulMetrics,requested_metrics:metricNames.length,
+  message:successfulMetrics?'Account verified; supported metrics combined across all requested date segments.':'Account verified, but Meta returned no usable metrics for this reporting period. Check individual metric errors.'};
 }
 async function loadStatisticsComparisons(){
  if(!currentProfile||currentProfile.role!=='super_admin')return;
@@ -1059,9 +1068,9 @@ async function loadStatisticsComparisons(){
   const rows=[['Views',fbViews,igViews,ytViews,ttViews],['Engagements',fbEng,igEng,ytEng,ttEng],['Current audience / followers',fbAudience,igAudience,ytAudience,ttAudience]];
   document.getElementById('statsComparisonRows').innerHTML=rows.map(r=>'<tr>'+r.map((v,i)=>'<td>'+(i===0?esc(v):statsFmt(v))+'</td>').join('')+'</tr>').join('');
   renderStatsViews([{name:'Facebook',value:fbViews,color:'#4d9aff'},{name:'Instagram',value:igViews,color:'#e879b4'},{name:'YouTube',value:ytViews,color:'#ff5555'}]);
-  const connected=[fb?.ok===true,ig?.ok===true||ig?.connected===true,yt?.ok===true,tt?.ok===true,ga?.ok===true].filter(Boolean).length;
+  const connected=[fb?.connected===true||fb?.ok===true,ig?.connected===true||ig?.ok===true,yt?.connected===true||yt?.ok===true,tt?.ok===true,ga?.connected===true||ga?.ok===true].filter(Boolean).length;
   status.textContent=connected+'/5 sources responding';status.className='status-label '+(connected===5?'status-connected':connected?'status-warning':'status-error');
-  const sourceNotes=names.map(n=>n+': '+(result[n]?.ok===true||result[n]?.connected===true?'OK':'Unavailable')).join(' · ');
+  const sourceNotes=names.map(n=>{const x=result[n];const reachable=x?.connected===true||x?.ok===true;const metrics=x?.metrics||[];const usable=metrics.filter(m=>m.ok===true).length;return n+': '+(reachable?(metrics.length?(usable+'/'+metrics.length+' metrics'):'Connected'):'Unavailable'+(x?.error?(' ('+x.error+')'):''));}).join(' · ');
   message.textContent='Reporting period '+since+' to '+until+'. Facebook and Instagram queried in '+(result.Facebook?.range_chunks||0)+' and '+(result.Instagram?.range_chunks||0)+' API segment(s), respectively, then combined for the full selected period. '+sourceNotes;
   const gaValuesPresent=['sessions','screenPageViews','activeUsers','conversions'].filter(k=>ga?.ok===true&&statsGaValue(ga,k,since,until)!==null).length;const gaStatus=ga?.ok===true?'GA4 live report received · '+gaValuesPresent+'/4 metrics mapped.':'GA4 unavailable: '+(ga?.error||result.GA4?.error||'No data returned.');
   document.getElementById('statsGaStatus').textContent=gaStatus;
@@ -1706,9 +1715,9 @@ async function loadStatisticsComparisons(){
   const rows=[['Views',fbViews,igViews,ytViews,ttViews],['Engagements',fbEng,igEng,ytEng,ttEng],['Current audience / followers',fbAudience,igAudience,ytAudience,ttAudience]];
   document.getElementById('statsComparisonRows').innerHTML=rows.map(r=>'<tr>'+r.map((v,i)=>'<td>'+(i===0?esc(v):statsFmt(v))+'</td>').join('')+'</tr>').join('');
   renderStatsViews([{name:'Facebook',value:fbViews,color:'#4d9aff'},{name:'Instagram',value:igViews,color:'#e879b4'},{name:'YouTube',value:ytViews,color:'#ff5555'}]);
-  const connected=[fb?.ok===true,ig?.ok===true||ig?.connected===true,yt?.ok===true,tt?.ok===true,ga?.ok===true].filter(Boolean).length;
+  const connected=[fb?.connected===true||fb?.ok===true,ig?.connected===true||ig?.ok===true,yt?.connected===true||yt?.ok===true,tt?.ok===true,ga?.connected===true||ga?.ok===true].filter(Boolean).length;
   status.textContent=connected+'/5 sources responding';status.className='status-label '+(connected===5?'status-connected':connected?'status-warning':'status-error');
-  const sourceNotes=names.map(n=>n+': '+(result[n]?.ok===true||result[n]?.connected===true?'OK':'Unavailable')).join(' · ');
+  const sourceNotes=names.map(n=>{const x=result[n];const reachable=x?.connected===true||x?.ok===true;const metrics=x?.metrics||[];const usable=metrics.filter(m=>m.ok===true).length;return n+': '+(reachable?(metrics.length?(usable+'/'+metrics.length+' metrics'):'Connected'):'Unavailable'+(x?.error?(' ('+x.error+')'):''));}).join(' · ');
   message.textContent='Reporting period '+since+' to '+until+'. Facebook and Instagram queried in '+(result.Facebook?.range_chunks||0)+' and '+(result.Instagram?.range_chunks||0)+' API segment(s), respectively, then combined for the full selected period. '+sourceNotes;
   const gaStatus=ga?.ok===true?'GA4 live report received.':'GA4 unavailable: '+(ga?.error||result.GA4?.error||'No data returned.');
   document.getElementById('statsGaStatus').textContent=gaStatus;
