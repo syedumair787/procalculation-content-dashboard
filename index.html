@@ -559,11 +559,9 @@ function metricByName(data,name){return (data.metrics||[]).find(x=>x.metric===na
 function metricNumber(metric,mode='total'){
  if(!metric||metric.ok!==true)return '—';
  const vals=Array.isArray(metric.values)?metric.values:[];
- if(!vals.length)return '—';
  const nums=vals.map(x=>Number(x.value)).filter(Number.isFinite);
- if(!nums.length)return '—';
- const n=mode==='latest'?nums[nums.length-1]:nums.reduce((a,b)=>a+b,0);
- return n.toLocaleString();
+ let n=nums.length?(mode==='latest'?nums[nums.length-1]:nums.reduce((a,b)=>a+b,0)):(mode==='latest'?(metric.latest??metric.total_value?.value??metric.value??metric.total):(metric.total??metric.total_value?.value??metric.value??metric.latest));
+ return n===null||n===undefined||!Number.isFinite(Number(n))?'—':Number(n).toLocaleString();
 }
 function renderDailyTable(target,metrics,names){
  const body=document.getElementById(target),maps=names.map(n=>metricByName({metrics},n));
@@ -1014,7 +1012,7 @@ function exportSummaryCSV(){const m=ga4AnalyticsCache?.metrics||{},rows=[['Sourc
 function printCurrentReport(){window.print()}
 
 function statsFmt(v){return v===null||v===undefined||!Number.isFinite(Number(v))?'—':Number(v).toLocaleString()}
-function statsMetric(data,name,mode='sum'){const m=(data?.metrics||[]).find(x=>x.metric===name);if(!m||m.ok!==true)return null;const vals=(m.values||[]).map(x=>Number(x.value)).filter(Number.isFinite);if(!vals.length)return null;return mode==='latest'?vals[vals.length-1]:vals.reduce((a,b)=>a+b,0)}
+function statsMetric(data,name,mode='sum'){const m=(data?.metrics||[]).find(x=>x.metric===name);if(!m||m.ok!==true)return null;const vals=(m.values||[]).map(x=>Number(x.value)).filter(Number.isFinite);if(vals.length)return mode==='latest'?vals[vals.length-1]:vals.reduce((a,b)=>a+b,0);const v=mode==='latest'?(m.latest??m.total_value?.value??m.value??m.total):(m.total??m.total_value?.value??m.value??m.latest);return v===null||v===undefined||!Number.isFinite(Number(v))?null:Number(v)}
 function statsYtSum(report,name){if(!report?.ok)return null;const ix=(report.columnHeaders||[]).findIndex(x=>x.name===name);if(ix<0)return null;const a=(report.rows||[]).map(r=>Number(r[ix])).filter(Number.isFinite);return a.length?a.reduce((x,y)=>x+y,0):0}
 function statsGaMetric(report,name){if(!report?.ok||!report.rows?.length)return null;const ix=(report.metricHeaders||[]).findIndex(x=>x.name===name);if(ix<0)return null;const vals=report.rows.map(r=>Number(r.metricValues?.[ix]?.value)).filter(Number.isFinite);return vals.length?vals.reduce((a,b)=>a+b,0):null}
 function statsGaValue(data,name,since,until){const sources=[data?.metrics,data?.data?.metrics,data?.result?.metrics];const cache=ga4AnalyticsCache;if(cache?.period?.since===since&&cache?.period?.until===until)sources.push(cache.metrics);for(const source of sources){const value=source?.[name];if(value!==undefined&&value!==null&&value!==''&&Number.isFinite(Number(value)))return Number(value)}return null}
@@ -1050,7 +1048,11 @@ async function statsFetchMetaChunks(functionName,since,until){
    return {metric:name,ok:false,error:[...new Set(errors)].join(' | '),values:[]};
   }
   const values=parts.flatMap(part=>Array.isArray(part.values)?part.values:[]);
-  return {...parts[parts.length-1],ok:true,values};
+  const scalarTotals=parts.map(part=>part.total??part.total_value?.value??part.value).map(Number).filter(Number.isFinite);
+  const total=values.length?values.map(x=>Number(x.value)).filter(Number.isFinite).reduce((a,b)=>a+b,0):(scalarTotals.length?scalarTotals.reduce((a,b)=>a+b,0):null);
+  const latestPart=[...parts].reverse().find(part=>Number.isFinite(Number(part.latest??part.total_value?.value??part.value??part.total)));
+  const latest=latestPart?Number(latestPart.latest??latestPart.total_value?.value??latestPart.value??latestPart.total):null;
+  return {...parts[parts.length-1],ok:true,values,total,latest};
  });
  const last=reports[reports.length-1];
  const successfulMetrics=metrics.filter(metric=>metric.ok).length;
