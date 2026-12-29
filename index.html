@@ -1004,6 +1004,34 @@ function statsGaMetric(report,name){if(!report?.ok||!report.rows?.length)return 
 function statsGaValue(data,name,since,until){const sources=[data?.metrics,data?.data?.metrics,data?.result?.metrics];const cache=ga4AnalyticsCache;if(cache?.period?.since===since&&cache?.period?.until===until)sources.push(cache.metrics);for(const source of sources){const value=source?.[name];if(value!==undefined&&value!==null&&value!==''&&Number.isFinite(Number(value)))return Number(value)}return null}
 function renderStatsViews(values){const el=document.getElementById('statsViewsChart'),items=values.filter(x=>x.value!==null);if(!items.length){el.innerHTML='<div class="fb-empty">No aligned views metrics were returned by the connected social platforms.</div>';return}const w=900,h=245,left=160,right=35,top=18,row=42,max=Math.max(1,...items.map(x=>x.value));el.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Social platform views comparison">'+items.map((x,i)=>{const y=top+i*row+6,bw=(w-left-right)*x.value/max;return '<text x="'+(left-12)+'" y="'+(y+17)+'" fill="#cbd7e8" font-size="13" text-anchor="end">'+esc(x.name)+'</text><rect x="'+left+'" y="'+y+'" width="'+Math.max(2,bw)+'" height="23" rx="5" fill="'+x.color+'" opacity=".9"><title>'+esc(x.name)+': '+statsFmt(x.value)+'</title></rect><text x="'+Math.min(w-right-4,left+bw+8)+'" y="'+(y+17)+'" fill="#eef3ff" font-size="12">'+statsFmt(x.value)+'</text>'}).join('')+'</svg>'}
 <!-- GA4 comparison mapping fix: consume the same summary metrics returned to Website Analytics. -->
+async function statsFetchMetaChunks(functionName,since,until){
+ const DAY=86400000,MAX_DAYS=90;
+ const start=Date.parse(since+'T00:00:00Z'),finish=Date.parse(until+'T00:00:00Z');
+ const chunks=[];
+ for(let cursor=start;cursor<=finish;){
+  const chunkEnd=Math.min(finish,cursor+(MAX_DAYS-1)*DAY);
+  chunks.push({since:new Date(cursor).toISOString().slice(0,10),until:new Date(chunkEnd).toISOString().slice(0,10)});
+  cursor=chunkEnd+DAY;
+ }
+ const reports=[];
+ for(const range of chunks){
+  const response=await sb.functions.invoke(functionName,{body:range});
+  if(response.error)throw new Error(functionName+' failed for '+range.since+' to '+range.until+': '+(response.error.message||'request error'));
+  const data=response.data;
+  if(!data||data.ok!==true)throw new Error(functionName+' failed for '+range.since+' to '+range.until+': '+(data?.error||'no successful report returned'));
+  reports.push(data);
+ }
+ const metricNames=[...new Set(reports.flatMap(report=>(report.metrics||[]).map(metric=>metric.metric)))];
+ const metrics=metricNames.map(name=>{
+  const parts=reports.map(report=>(report.metrics||[]).find(metric=>metric.metric===name));
+  const failed=parts.find(part=>!part||part.ok!==true);
+  if(failed)return {metric:name,ok:false,error:failed?.error||'Metric missing from one or more date segments.',values:[]};
+  const values=parts.flatMap(part=>Array.isArray(part.values)?part.values:[]);
+  const numeric=values.map(item=>Number(item.value)).filter(Number.isFinite);
+  return {...parts[parts.length-1],values,total:numeric.reduce((a,b)=>a+b,0),latest:values.length?values[values.length-1].value:(parts[parts.length-1].latest??null)};
+ });
+ return {...reports[reports.length-1],ok:true,metrics,requested_range:{since,until},range_chunks:chunks.length};
+}
 async function loadStatisticsComparisons(){
  if(!currentProfile||currentProfile.role!=='super_admin')return;
  const btn=document.getElementById('statsRefreshButton'),status=document.getElementById('statsConnectionStatus'),message=document.getElementById('statsMessage');
@@ -1011,11 +1039,10 @@ async function loadStatisticsComparisons(){
  try{
   const since=document.getElementById('statsSince').value,until=document.getElementById('statsUntil').value;
   if(!since||!until||since>until)throw new Error('Choose a valid reporting date range.');
-  const days=(Date.parse(until+'T00:00:00Z')-Date.parse(since+'T00:00:00Z'))/86400000+1;if(days>90)throw new Error('Choose 90 days or less so Facebook and Instagram use the same supported reporting window.');
   const body={since,until};
   const jobs=[
-   sb.functions.invoke('facebook-page-insights-check',{body}),
-   sb.functions.invoke('instagram-connection-check',{body}),
+   statsFetchMetaChunks('facebook-page-insights-check',since,until),
+   statsFetchMetaChunks('instagram-connection-check',since,until),
    sb.functions.invoke('youtube-analytics',{body}),
    sb.functions.invoke('tiktok-analytics',{body:{}}),
    sb.functions.invoke('ga4-connection-check',{body})
@@ -1035,7 +1062,7 @@ async function loadStatisticsComparisons(){
   const connected=[fb?.ok===true,ig?.ok===true||ig?.connected===true,yt?.ok===true,tt?.ok===true,ga?.ok===true].filter(Boolean).length;
   status.textContent=connected+'/5 sources responding';status.className='status-label '+(connected===5?'status-connected':connected?'status-warning':'status-error');
   const sourceNotes=names.map(n=>n+': '+(result[n]?.ok===true||result[n]?.connected===true?'OK':'Unavailable')).join(' · ');
-  message.textContent='Reporting period '+since+' to '+until+'. '+sourceNotes;
+  message.textContent='Reporting period '+since+' to '+until+'. Facebook and Instagram queried in '+(result.Facebook?.range_chunks||0)+' and '+(result.Instagram?.range_chunks||0)+' API segment(s), respectively, then combined for the full selected period. '+sourceNotes;
   const gaValuesPresent=['sessions','screenPageViews','activeUsers','conversions'].filter(k=>ga?.ok===true&&statsGaValue(ga,k,since,until)!==null).length;const gaStatus=ga?.ok===true?'GA4 live report received · '+gaValuesPresent+'/4 metrics mapped.':'GA4 unavailable: '+(ga?.error||result.GA4?.error||'No data returned.');
   document.getElementById('statsGaStatus').textContent=gaStatus;
   document.getElementById('statsMetadata').textContent='Retrieved '+new Date().toLocaleString()+' · Social sources: date-range where supported; TikTok uses current cumulative counters for returned public videos. Website traffic is kept separate from social views.';
@@ -1659,11 +1686,10 @@ async function loadStatisticsComparisons(){
  try{
   const since=document.getElementById('statsSince').value,until=document.getElementById('statsUntil').value;
   if(!since||!until||since>until)throw new Error('Choose a valid reporting date range.');
-  const days=(Date.parse(until+'T00:00:00Z')-Date.parse(since+'T00:00:00Z'))/86400000+1;if(days>90)throw new Error('Choose 90 days or less so Facebook and Instagram use the same supported reporting window.');
   const body={since,until};
   const jobs=[
-   sb.functions.invoke('facebook-page-insights-check',{body}),
-   sb.functions.invoke('instagram-connection-check',{body}),
+   statsFetchMetaChunks('facebook-page-insights-check',since,until),
+   statsFetchMetaChunks('instagram-connection-check',since,until),
    sb.functions.invoke('youtube-analytics',{body}),
    sb.functions.invoke('tiktok-analytics',{body:{}}),
    sb.functions.invoke('ga4-connection-check',{body})
@@ -1683,7 +1709,7 @@ async function loadStatisticsComparisons(){
   const connected=[fb?.ok===true,ig?.ok===true||ig?.connected===true,yt?.ok===true,tt?.ok===true,ga?.ok===true].filter(Boolean).length;
   status.textContent=connected+'/5 sources responding';status.className='status-label '+(connected===5?'status-connected':connected?'status-warning':'status-error');
   const sourceNotes=names.map(n=>n+': '+(result[n]?.ok===true||result[n]?.connected===true?'OK':'Unavailable')).join(' · ');
-  message.textContent='Reporting period '+since+' to '+until+'. '+sourceNotes;
+  message.textContent='Reporting period '+since+' to '+until+'. Facebook and Instagram queried in '+(result.Facebook?.range_chunks||0)+' and '+(result.Instagram?.range_chunks||0)+' API segment(s), respectively, then combined for the full selected period. '+sourceNotes;
   const gaStatus=ga?.ok===true?'GA4 live report received.':'GA4 unavailable: '+(ga?.error||result.GA4?.error||'No data returned.');
   document.getElementById('statsGaStatus').textContent=gaStatus;
   document.getElementById('statsMetadata').textContent='Retrieved '+new Date().toLocaleString()+' · Social sources: date-range where supported; TikTok uses current cumulative counters for returned public videos. Website traffic is kept separate from social views.';
