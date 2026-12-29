@@ -664,8 +664,9 @@ async function loadInstagramAnalytics(){
   instagramInsightsCache=data;
   setSocialPlatformState('instagram',data.connected===true?(data.ok===true&&Number(data.successful_metrics||0)>=Number(data.requested_metrics||0)?'Connected':'Partially connected'):'Not connected');
   const metrics=data.metrics||[],successful=metrics.filter(x=>x.ok===true).length;
-  const targets={views:['igViews','total'],reach:['igReach','latest'],accounts_engaged:['igEngaged','latest'],total_interactions:['igInteractions','total'],profile_views:['igProfileViews','total'],follower_count:['igFollowers','latest'],likes:['igLikes','total'],comments:['igComments','total'],shares:['igShares','total'],saves:['igSaves','total']};
+  const targets={views:['igViews','total'],reach:['igReach','latest'],accounts_engaged:['igEngaged','latest'],total_interactions:['igInteractions','total'],profile_views:['igProfileViews','total'],likes:['igLikes','total'],comments:['igComments','total'],shares:['igShares','total'],saves:['igSaves','total']};
   document.getElementById('igMediaCount').textContent=Number(data.instagram?.media_count??0).toLocaleString();
+  document.getElementById('igFollowers').textContent=metricNumber({ok:true,total:data.instagram?.followers_count,latest:data.instagram?.followers_count},'latest');
   document.getElementById('igWebsiteClicks').textContent=metricNumber(metricByName(data,'website_clicks'),'total');
   document.getElementById('igProfileLinks').textContent=metricNumber(metricByName(data,'profile_links_taps'),'total');
   Object.entries(targets).forEach(([name,[id,mode]])=>{document.getElementById(id).textContent=metricNumber(metricByName(data,name),mode)});
