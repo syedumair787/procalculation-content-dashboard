@@ -934,7 +934,7 @@ async function connectTikTok(){
 function ttNum(v){return v===null||v===undefined?'Not returned':Number(v).toLocaleString()}
 function renderTikTokVideos(videos){
  const root=document.getElementById('ttVideoTable'),chart=document.getElementById('ttVideoChart');
- if(!videos?.length){root.innerHTML='<div class="fb-empty">TikTok returned no public videos for this account.</div>';chart.innerHTML='<div class="fb-empty">No video view counters were returned.</div>';return}
+ if(!videos?.length){root.innerHTML='<div class="fb-empty">TikTok returned no public videos for this account.</div>';chart.innerHTML='<div class="fb-empty">No public videos are available to chart. Publish a public TikTok video and refresh to load its performance.</div>';return}
  const sorted=[...videos].sort((a,b)=>(Number(b.view_count)||0)-(Number(a.view_count)||0));
  root.innerHTML='<div class="table-wrap"><table class="analytics-table"><thead><tr><th>Video</th><th>Published</th><th>Views</th><th>Likes</th><th>Comments</th><th>Shares</th><th>Duration</th></tr></thead><tbody>'+sorted.map(v=>'<tr><td>'+ (v.share_url?'<a class="link-button" target="_blank" rel="noopener" href="'+esc(v.share_url)+'">'+esc((v.video_description||'TikTok video').slice(0,90))+' ↗</a>':esc((v.video_description||'TikTok video').slice(0,90)))+'</td><td>'+ (v.create_time?new Date(Number(v.create_time)*1000).toLocaleDateString():'—')+'</td><td>'+ttNum(v.view_count)+'</td><td>'+ttNum(v.like_count)+'</td><td>'+ttNum(v.comment_count)+'</td><td>'+ttNum(v.share_count)+'</td><td>'+ (v.duration===null?'—':v.duration+' sec')+'</td></tr>').join('')+'</tbody></table></div>';
  const max=Math.max(1,...sorted.map(v=>Number(v.view_count)||0));
@@ -955,13 +955,18 @@ async function loadTikTokAnalytics(){
   document.getElementById('ttProfileLink').href=p.username?'https://www.tiktok.com/@'+encodeURIComponent(p.username):'https://www.tiktok.com/';
   if(p.avatar_url)document.getElementById('ttProfileImage').src=p.avatar_url;
   set('ttFollowers',p.follower_count);set('ttFollowing',p.following_count);set('ttLikes',p.likes_count);set('ttVideoCount',p.video_count);
-  set('ttRecentViews',data.video_totals?.views);
+  const noPublicVideos=Number(p.video_count)===0&&(data.video_count_returned||0)===0;
+  document.getElementById('ttRecentViews').textContent=noPublicVideos?'No videos':ttNum(data.video_totals?.views);
   const engagement=[data.video_totals?.likes,data.video_totals?.comments,data.video_totals?.shares].every(v=>v===null||v===undefined)?null:['likes','comments','shares'].reduce((n,k)=>n+(Number(data.video_totals?.[k])||0),0);
-  set('ttRecentEngagement',engagement);
+  document.getElementById('ttRecentEngagement').textContent=noPublicVideos?'No videos':ttNum(engagement);
   renderTikTokVideos(data.videos||[]);
-  document.getElementById('ttVideoCountLabel').textContent=(data.video_count_returned||0)+' recent videos returned'+(data.has_more?' · more available via pagination':'');
-  status.textContent='✓ Connected';status.className='status-label status-connected';
-  message.textContent='TikTok profile and public video counters retrieved successfully. These are current cumulative counters, not date-range analytics.';
+  document.getElementById('ttVideoCountLabel').textContent=noPublicVideos?'TikTok reports 0 public videos':(data.video_count_returned||0)+' recent videos returned'+(data.has_more?' · more available via pagination':'');
+  const videoState=data.video_reporting?.status||'unknown';
+  const partialVideoReport=['permission_missing','video_counters_unavailable','no_videos_returned'].includes(videoState);
+  status.textContent=partialVideoReport?'⚠ Profile connected · video report incomplete':'✓ Connected';status.className='status-label '+(partialVideoReport?'status-warning':'status-connected');
+  if(videoState==='no_public_videos')message.textContent='TikTok account connected. TikTok reports zero public videos, so video views and engagement are not applicable yet. Publish a public video, then refresh to retrieve its cumulative counters.';
+  else message.textContent=data.video_reporting?.explanation||'TikTok profile and public video counters retrieved. Video counters are cumulative, not date-range analytics.';
+  if(videoState==='permission_missing'&&connectButton)connectButton.textContent='Reauthorize TikTok for public videos';
   meta.textContent='Retrieved '+new Date(data.fetched_at).toLocaleString()+' · Scopes: '+(data.scopes||'not returned')+' · Read-only';
   if(typeof renderAccountHealth==='function')renderAccountHealth();
  }catch(e){
