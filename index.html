@@ -1784,7 +1784,7 @@ async function loadStatisticsComparisons(){
   // Match Content Intelligence: aggregate selected-period post/video metrics,
   // rather than mixing account-level Meta totals with YouTube daily totals.
   const fbContentViews=statsContentMetric(fb,'Facebook','views'),fbContentEng=['likes','comments','shares'].map(k=>statsContentMetric(fb,'Facebook',k)),fbEngValues=fbContentEng.filter(v=>v!==undefined&&v!==null);
-  const fbViews=fbContentViews??null,fbEng=fbContentEng.some(v=>v!==undefined)?(fbEngValues.length?fbEngValues.reduce((a,b)=>a+b,0):null):null,fbAudience=fb?.ok===true?statsMetric(fb,'page_follows','latest'):null;
+  const fbViews=statsMetric(fb,'page_media_view','sum')??fbContentViews??null,fbEng=fbContentEng.some(v=>v!==undefined)?(fbEngValues.length?fbEngValues.reduce((a,b)=>a+b,0):null):null,fbAudience=fb?.ok===true?statsMetric(fb,'page_follows','latest'):null;
   const igContentViews=statsInstagramViews(ig),igContentEng=['likes','comments','shares'].map(k=>statsContentMetric(ig,'Instagram',k)),igEngValues=igContentEng.filter(v=>v!==undefined&&v!==null);
   const igViews=igContentViews??null,igEng=igContentEng.some(v=>v!==undefined)?(igEngValues.length?igEngValues.reduce((a,b)=>a+b,0):null):null,igAudience=(ig?.instagram?.followers_count??statsMetric(ig,'follower_count','latest'));
   const ytViews=statsContentMetric(yt,'YouTube','views')??null,ytEngParts=['likes','comments','shares'].map(k=>statsContentMetric(yt,'YouTube',k)),ytEngKnown=ytEngParts.filter(v=>v!==undefined&&v!==null),ytEng=ytEngKnown.length?ytEngKnown.reduce((a,b)=>a+b,0):null,ytAudience=yt?.ok===true?Number(yt.channel?.statistics?.subscriberCount):null;
