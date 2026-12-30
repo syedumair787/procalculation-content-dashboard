@@ -1737,7 +1737,7 @@ async function loadStatisticsComparisons(){
   ];
   const settled=await Promise.allSettled(jobs);
   const names=['Facebook','Instagram','YouTube','TikTok','GA4'],result={};
-  settled.forEach((item,i)=>{if(item.status==='fulfilled'&&!item.value.error&&item.value.data)result[names[i]]=item.value.data;else result[names[i]]={ok:false,error:item.status==='rejected'?String(item.reason?.message||item.reason):item.value?.error?.message||'No report returned'}});
+  settled.forEach((item,i)=>{if(item.status!=='fulfilled'){result[names[i]]={ok:false,error:String(item.reason?.message||item.reason||'Request rejected')};return;}const response=item.value;const isInvokeEnvelope=response&&typeof response==='object'&&Object.prototype.hasOwnProperty.call(response,'data')&&Object.prototype.hasOwnProperty.call(response,'error');if(isInvokeEnvelope&&response.error){result[names[i]]={ok:false,error:response.error.message||String(response.error)};return;}const data=isInvokeEnvelope?response.data:response;result[names[i]]=data&&typeof data==='object'?data:{ok:false,error:'No report returned'};});
   const fb=result.Facebook,ig=result.Instagram,yt=result.YouTube,tt=result.TikTok,ga=result.GA4;
   const fbViews=fb?.ok===true?statsMetric(fb,'page_media_view'):null,fbEng=fb?.ok===true?statsMetric(fb,'page_post_engagements'):null,fbAudience=fb?.ok===true?statsMetric(fb,'page_follows','latest'):null;
   const igViews=(ig?.ok===true||ig?.connected===true)?statsMetric(ig,'views'):null,igEng=ig?.ok===true?statsMetric(ig,'total_interactions'):null,igAudience=(ig?.instagram?.followers_count??statsMetric(ig,'follower_count','latest'));
