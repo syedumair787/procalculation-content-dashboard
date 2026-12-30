@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Private ProCalculation content administration dashboard for approved administrators."><title>ProCalculation Command Centre</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
 </script>
+<script src="./login.js?v=20261230-3" defer></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&display=swap');
 :root{color-scheme:dark;--bg:#090e1b;--panel:#121d30;--line:#273753;--txt:#eef3ff;--muted:#9aabc5}
@@ -179,79 +180,6 @@ const sb=window.supabase?.createClient
  : null;
 let reviewPosts=[],currentProfile=null,busy=false,sharedVideoRepairStarted=false,recoveryMode=new URLSearchParams(location.search).has('resetPassword');
 
-// Bind sign-in immediately, before optional dashboard modules initialise. This keeps
-// authentication usable even if a later analytics module throws during startup.
-const loginFormElement=document.getElementById('loginForm');
-if(loginFormElement) loginFormElement.addEventListener('submit',async event=>{
- event.preventDefault();
- const button=loginFormElement.querySelector('button[type="submit"]');
- const emailInput=document.getElementById('loginEmail');
- const passwordInput=document.getElementById('loginPassword');
- const message=document.getElementById('authMessage');
- if(!button||!emailInput||!passwordInput||!message)return;
- button.disabled=true;button.textContent='Signing in…';message.textContent='Checking your account…';
- try{
-  if(!sb?.auth)throw new Error('The Supabase authentication library did not load. Please reload the page; if this continues, contact the dashboard administrator.');
-  const email=emailInput.value.trim().toLowerCase();
-  const password=passwordInput.value;
-  if(!email||!password)throw new Error('Enter both your email address and password.');
-  const {data,error}=await sb.auth.signInWithPassword({email,password});
-  if(error)throw error;
-  if(!data?.user)throw new Error('Authentication returned no user. Please try again.');
-  await checkAccess();
-  if(!currentProfile)throw new Error(message.textContent||'Your account could not be verified for dashboard access.');
- }catch(err){
-  message.textContent='Sign-in failed: '+(err?.message||String(err));
-  console.error('Dashboard sign-in error:',err);
- }finally{
-  button.disabled=false;button.textContent='Sign in';
- }
-});
-// Also handle an explicit button click. This bypasses browser-native form submission
-// edge cases and makes every login attempt visibly report its outcome.
-const loginButtonElement=loginFormElement?.querySelector('button[type="submit"]');
-if(loginButtonElement) loginButtonElement.addEventListener('click',async event=>{
- event.preventDefault();
- event.stopImmediatePropagation();
- const emailInput=document.getElementById('loginEmail');
- const passwordInput=document.getElementById('loginPassword');
- const message=document.getElementById('authMessage');
- if(!emailInput||!passwordInput||!message){
-  if(message)message.textContent='Login form is incomplete. Reload the page and try again.';
-  return;
- }
- if(!emailInput.checkValidity()){
-  emailInput.reportValidity();
-  return;
- }
- if(!passwordInput.value){
-  passwordInput.focus();
-  message.textContent='Enter your password.';
-  return;
- }
- loginButtonElement.disabled=true;
- loginButtonElement.textContent='Signing in…';
- message.textContent='Connecting to ProCalculation authentication…';
- try{
-  if(!sb?.auth)throw new Error('Supabase authentication did not initialise in this browser. Check that the Supabase JavaScript library is not blocked, then reload.');
-  const {data,error}=await sb.auth.signInWithPassword({
-   email:emailInput.value.trim().toLowerCase(),
-   password:passwordInput.value
-  });
-  if(error)throw error;
-  if(!data?.user)throw new Error('Supabase returned no signed-in user.');
-  message.textContent='Credentials accepted. Verifying your approved dashboard access…';
-  await checkAccess();
-  if(!currentProfile)throw new Error(message.textContent||'Your account is not approved for dashboard access.');
-  message.textContent='Signed in successfully. Loading your dashboard…';
- }catch(err){
-  message.textContent='Sign-in failed: '+(err?.message||String(err));
-  console.error('Dashboard login click error:',err);
- }finally{
-  loginButtonElement.disabled=false;
-  loginButtonElement.textContent='Sign in';
- }
-});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const workspaceDescriptions={'Facebook Analytics':'Facebook Page insights through the official Meta API.','Instagram Analytics':'Instagram reach and media insights where authorized by Meta.','YouTube Analytics':'Channel and video performance from YouTube Analytics API.','TikTok Analytics':'TikTok account and video insights subject to approved API access.','Statistics & Comparisons':'Cross-platform comparisons using aligned reporting periods.','Publishing Schedule':'A consolidated view of approved and scheduled publishing records.','Content Library':'Searchable inventory of staged and approved creative assets.','Content Intelligence':'Evidence-backed content performance patterns.','Audience Insights':'Audience data only where platform APIs expose it.','Engagement Monitor':'Verified likes, comments, shares, saves and other available measures.','Account Health':'Connection status, permissions, token freshness and ingestion health.','Smart Alerts':'Operational and performance alerts based on configured thresholds.','Experiments':'Track content experiments, hypotheses and measured outcomes.','Goals & KPI Tracking':'Targets compared with verified platform and website measurements.','AI Reports':'Reports generated from connected data with source and date coverage.','AI Recommendations':'Recommendations grounded in observed performance.','Export Centre':'Export verified reports after analytics ingestion is available.','Website Analytics':'Website sessions and conversions from the verified GA4 property.','Automation & Activity Logs':'Automation run history, failures and administrative activity.','Settings':'Workspace preferences, account connections and access settings.'};
 function runDataValidation(){
