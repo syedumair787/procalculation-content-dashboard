@@ -125,7 +125,7 @@ main{max-width:1250px;margin:auto;padding:35px 22px}.intro h1{font-size:32px;mar
 <div class="fb-insight-card"><div class="fb-card-head"><h3>YouTube views</h3></div><div class="fb-main-value" id="statsYtViews">—</div><div class="fb-card-note">Selected reporting period</div></div>
 <div class="fb-insight-card"><div class="fb-card-head"><h3>TikTok recent-video views</h3></div><div class="fb-main-value" id="statsTtViews">—</div><div class="fb-card-note">Cumulative counters for videos returned by TikTok, not date-range views</div></div>
 </div>
-<div class="fb-detail-chart-card"><div class="fb-detail-heading"><h2 style="margin:0">Platform views comparison</h2><span class="small muted">Only date-aligned social metrics are charted</span></div><div id="statsViewsChart" class="fb-detail-chart"><div class="fb-empty">Refresh comparisons to load chart data.</div></div></div>
+<div class="fb-detail-chart-card"><div class="fb-detail-heading"><h2 style="margin:0">Platform views comparison</h2><span class="small muted">Views and engagement use selected-period published posts/videos; TikTok is cumulative</span></div><div id="statsViewsChart" class="fb-detail-chart"><div class="fb-empty">Refresh comparisons to load chart data.</div></div></div>
 <div class="fb-detail-chart-card"><h2 style="margin-top:0">Cross-platform metrics</h2><div class="table-wrap"><table class="analytics-table"><thead><tr><th>Metric</th><th>Facebook</th><th>Instagram</th><th>YouTube</th><th>TikTok</th></tr></thead><tbody id="statsComparisonRows"><tr><td colspan="5">No comparison data loaded.</td></tr></tbody></table></div><p class="small muted">Metrics are shown only when the platform returns them. Definitions differ by provider; TikTok counters are cumulative recent-video totals and are not directly comparable with date-range views.</p></div>
 <div class="fb-detail-chart-card"><h2 style="margin-top:0">Website analytics (GA4)</h2><div class="fb-insights-grid" style="margin-bottom:0"><div class="fb-insight-card"><div class="fb-card-head"><h3>Sessions</h3></div><div class="fb-main-value" id="statsGaSessions">—</div></div><div class="fb-insight-card"><div class="fb-card-head"><h3>Page views</h3></div><div class="fb-main-value" id="statsGaViews">—</div></div><div class="fb-insight-card"><div class="fb-card-head"><h3>Active users</h3></div><div class="fb-main-value" id="statsGaUsers">—</div></div><div class="fb-insight-card"><div class="fb-card-head"><h3>Conversions</h3></div><div class="fb-main-value" id="statsGaConversions">—</div></div></div><p class="small muted" id="statsGaStatus">GA4 report not loaded.</p></div>
 <div class="small muted" id="statsMetadata">Data will be fetched live from each platform's existing secure reporting function. No publishing or account settings are changed.</div>
@@ -1001,6 +1001,28 @@ function printCurrentReport(){window.print()}
 
 function statsFmt(v){return v===null||v===undefined||!Number.isFinite(Number(v))?'—':Number(v).toLocaleString()}
 function statsMetric(data,name,mode='sum'){const m=(data?.metrics||[]).find(x=>x.metric===name);if(!m||m.ok!==true)return null;const vals=(m.values||[]).map(x=>Number(x.value)).filter(Number.isFinite);if(vals.length)return mode==='latest'?vals[vals.length-1]:vals.reduce((a,b)=>a+b,0);const v=mode==='latest'?(m.latest??m.total_value?.value??m.value??m.total):(m.total??m.total_value?.value??m.value??m.latest);return v===null||v===undefined||!Number.isFinite(Number(v))?null:Number(v)}
+function statsContentItems(data,platform){if(platform==='Facebook')return Array.isArray(data?.content?.posts)?data.content.posts:[];if(platform==='Instagram')return Array.isArray(data?.content?.media)?data.content.media:[];if(platform==='YouTube')return Array.isArray(data?.content?.videos)?data.content.videos:[];return []}
+function statsContentNumber(value){if(value===null||value===undefined||value==='')return null;const n=Number(value);return Number.isFinite(n)?n:null}
+function statsContentMetric(data,platform,metric){
+ const items=statsContentItems(data,platform);if(!items.length)return undefined;
+ const values=items.map(item=>{
+  if(platform==='Facebook'){
+   if(metric==='views')return ciMetric(item.metrics,['post_media_view','post_total_media_view_unique']);
+   if(metric==='likes')return statsContentNumber(item.reactions);
+   if(metric==='comments')return statsContentNumber(item.comments);
+   if(metric==='shares')return statsContentNumber(item.shares);
+  }
+  if(platform==='Instagram'){
+   if(metric==='views')return ciMetric(item.metrics,['views']);
+   if(metric==='likes')return statsContentNumber(item.like_count??ciMetric(item.metrics,['likes']));
+   if(metric==='comments')return statsContentNumber(item.comments_count??ciMetric(item.metrics,['comments']));
+   if(metric==='shares')return ciMetric(item.metrics,['shares']);
+  }
+  if(platform==='YouTube')return statsContentNumber(item.analytics?.[metric]);
+  return null;
+ }).filter(v=>v!==null&&Number.isFinite(v));
+ return values.length?values.reduce((a,b)=>a+b,0):null;
+}
 function statsYtSum(report,name){if(!report?.ok)return null;const ix=(report.columnHeaders||[]).findIndex(x=>x.name===name);if(ix<0)return null;const a=(report.rows||[]).map(r=>Number(r[ix])).filter(Number.isFinite);return a.length?a.reduce((x,y)=>x+y,0):0}
 function statsGaMetric(report,name){if(!report?.ok||!report.rows?.length)return null;const ix=(report.metricHeaders||[]).findIndex(x=>x.name===name);if(ix<0)return null;const vals=report.rows.map(r=>Number(r.metricValues?.[ix]?.value)).filter(Number.isFinite);return vals.length?vals.reduce((a,b)=>a+b,0):null}
 function statsGaValue(data,name,since,until){const sources=[data?.metrics,data?.data?.metrics,data?.result?.metrics];const cache=ga4AnalyticsCache;if(cache?.period?.since===since&&cache?.period?.until===until)sources.push(cache.metrics);for(const source of sources){const value=source?.[name];if(value!==undefined&&value!==null&&value!==''&&Number.isFinite(Number(value)))return Number(value)}return null}
@@ -1044,9 +1066,19 @@ async function statsFetchMetaChunks(functionName,since,until){
   return {...parts[parts.length-1],ok:true,values,total,latest};
  });
  const last=reports[reports.length-1]||{};
+ // Content Intelligence ranks published items, so preserve and merge those same
+ // selected-period items across Meta date chunks for the comparison totals.
+ const contentKey=functionName==='facebook-page-insights-check'?'posts':'media';
+ const contentItems=reports.flatMap(report=>Array.isArray(report?.content?.[contentKey])?report.content[contentKey]:[]);
+ const uniqueContent=new Map();
+ for(const item of contentItems){
+  const key=String(item?.id||item?.permalink||item?.permalink_url||item?.timestamp||JSON.stringify(item));
+  if(!uniqueContent.has(key))uniqueContent.set(key,item);
+ }
+ const content={...(last.content&&typeof last.content==='object'?last.content:{}),[contentKey]:Array.from(uniqueContent.values())};
  const successfulMetrics=metrics.filter(metric=>metric.ok).length;
- return {...last,ok:successfulMetrics>0,connected:true,metrics,requested_range:{since,until},range_chunks:chunks.length,successful_metrics:successfulMetrics,requested_metrics:metricNames.length,
-  message:successfulMetrics?'Account verified; supported metrics combined across all requested date segments.':'Account verified, but Meta returned no usable metrics for this reporting period. Check individual metric errors.'};
+ return {...last,content,ok:successfulMetrics>0||content[contentKey].length>0,connected:true,metrics,requested_range:{since,until},range_chunks:chunks.length,successful_metrics:successfulMetrics,requested_metrics:metricNames.length,
+  message:successfulMetrics?'Account verified; supported metrics and published content combined across all requested date segments.':'Account verified; published content was retrieved, but some account-level metrics are unavailable.'};
 }
 async function loadStatisticsComparisons(){
  if(!currentProfile||currentProfile.role!=='super_admin')return;
@@ -1067,9 +1099,14 @@ async function loadStatisticsComparisons(){
   const names=['Facebook','Instagram','YouTube','TikTok','GA4'],result={};
   settled.forEach((item,i)=>{if(item.status!=='fulfilled'){result[names[i]]={ok:false,error:String(item.reason?.message||item.reason||'Request rejected')};return;}const response=item.value;if(response?.error){result[names[i]]={ok:false,error:response.error.message||String(response.error)};return;}const isInvokeEnvelope=response&&typeof response==='object'&&Object.prototype.hasOwnProperty.call(response,'data')&&Object.prototype.hasOwnProperty.call(response,'error');const data=isInvokeEnvelope?response.data:response;result[names[i]]=data&&typeof data==='object'?data:{ok:false,error:'No report returned'};});
   const fb=result.Facebook,ig=result.Instagram,yt=result.YouTube,tt=result.TikTok,ga=result.GA4;
-  const fbViews=fb?.ok===true?statsMetric(fb,'page_media_view'):null,fbEng=fb?.ok===true?statsMetric(fb,'page_post_engagements'):null,fbAudience=fb?.ok===true?statsMetric(fb,'page_follows','latest'):null;
-  const igViews=(ig?.ok===true||ig?.connected===true)?statsMetric(ig,'views'):null,igEng=ig?.ok===true?statsMetric(ig,'total_interactions'):null,igAudience=(ig?.instagram?.followers_count??statsMetric(ig,'follower_count','latest'));
-  const ytViews=yt?.ok===true?statsYtSum(yt.reports?.daily,'views'):null,ytEng=yt?.ok===true?['likes','comments','shares'].map(k=>statsYtSum(yt.reports?.daily,k)).reduce((a,b)=>a+(b||0),0):null,ytAudience=yt?.ok===true?Number(yt.channel?.statistics?.subscriberCount):null;
+  // Match Content Intelligence: aggregate selected-period post/video metrics,
+  // rather than mixing account-level Meta totals with YouTube daily totals.
+  const fbContentViews=statsContentMetric(fb,'Facebook','views'),fbContentEng=['likes','comments','shares'].map(k=>statsContentMetric(fb,'Facebook',k)),fbEngValues=fbContentEng.filter(v=>v!==undefined&&v!==null);
+  const fbViews=fbContentViews??null,fbEng=fbContentEng.some(v=>v!==undefined)?(fbEngValues.length?fbEngValues.reduce((a,b)=>a+b,0):null):null,fbAudience=fb?.ok===true?statsMetric(fb,'page_follows','latest'):null;
+  const igContentViews=statsContentMetric(ig,'Instagram','views'),igContentEng=['likes','comments','shares'].map(k=>statsContentMetric(ig,'Instagram',k)),igEngValues=igContentEng.filter(v=>v!==undefined&&v!==null);
+  const igViews=igContentViews??null,igEng=igContentEng.some(v=>v!==undefined)?(igEngValues.length?igEngValues.reduce((a,b)=>a+b,0):null):null,igAudience=(ig?.instagram?.followers_count??statsMetric(ig,'follower_count','latest'));
+  const ytContentViews=statsContentMetric(yt,'YouTube','views'),ytContentEng=['likes','comments','shares'].map(k=>statsContentMetric(yt,'YouTube',k)),ytEngValues=ytContentEng.filter(v=>v!==undefined&&v!==null);
+  const ytViews=ytContentViews??null,ytEng=ytContentEng.some(v=>v!==undefined)?(ytEngValues.length?ytEngValues.reduce((a,b)=>a+b,0):null):null,ytAudience=yt?.ok===true?Number(yt.channel?.statistics?.subscriberCount):null;
   const ttViews=tt?.ok===true?tt.video_totals?.views:null,ttEng=tt?.ok===true?['likes','comments','shares'].map(k=>Number(tt.video_totals?.[k])).filter(Number.isFinite).reduce((a,b)=>a+b,0):null,ttAudience=tt?.ok===true?tt.profile?.follower_count:null;
   [['statsFbViews',fbViews],['statsIgViews',igViews],['statsYtViews',ytViews],['statsTtViews',ttViews],['statsGaSessions',ga?.ok===true?statsGaValue(ga,'sessions',since,until):null],['statsGaViews',ga?.ok===true?statsGaValue(ga,'screenPageViews',since,until):null],['statsGaUsers',ga?.ok===true?statsGaValue(ga,'activeUsers',since,until):null],['statsGaConversions',ga?.ok===true?statsGaValue(ga,'conversions',since,until):null]].forEach(([id,v])=>document.getElementById(id).textContent=statsFmt(v));
   const rows=[['Views',fbViews,igViews,ytViews,ttViews],['Engagements',fbEng,igEng,ytEng,ttEng],['Current audience / followers',fbAudience,igAudience,ytAudience,ttAudience]];
@@ -1081,7 +1118,7 @@ async function loadStatisticsComparisons(){
   message.textContent='Reporting period '+since+' to '+until+'. Facebook and Instagram queried in '+(result.Facebook?.range_chunks||0)+' and '+(result.Instagram?.range_chunks||0)+' API segment(s), respectively, then combined for the full selected period. '+sourceNotes;
   const gaValuesPresent=['sessions','screenPageViews','activeUsers','conversions'].filter(k=>ga?.ok===true&&statsGaValue(ga,k,since,until)!==null).length;const gaStatus=ga?.ok===true?'GA4 live report received · '+gaValuesPresent+'/4 metrics mapped.':'GA4 unavailable: '+(ga?.error||result.GA4?.error||'No data returned.');
   document.getElementById('statsGaStatus').textContent=gaStatus;
-  document.getElementById('statsMetadata').textContent='Retrieved '+new Date().toLocaleString()+' · Social sources: date-range where supported; TikTok uses current cumulative counters for returned public videos. Website traffic is kept separate from social views.';
+  document.getElementById('statsMetadata').textContent='Retrieved '+new Date().toLocaleString()+' · Facebook, Instagram and YouTube views/engagements are aggregated from selected-period published posts/videos, matching Content Intelligence. TikTok uses current cumulative counters for returned public videos. Website traffic is kept separate from social views.';
  }catch(e){status.textContent='Refresh failed';status.className='status-label status-error';message.textContent=e.message||String(e);}
  finally{btn.disabled=false;btn.textContent='Refresh comparisons';}
 }
