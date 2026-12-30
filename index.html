@@ -672,6 +672,8 @@ async function loadInstagramAnalytics(){
   document.getElementById('igWebsiteClicks').textContent=metricNumber(metricByName(data,'website_clicks'),'total');
   document.getElementById('igProfileLinks').textContent=metricNumber(metricByName(data,'profile_links_taps'),'total');
   Object.entries(targets).forEach(([name,[id,mode]])=>{document.getElementById(id).textContent=metricNumber(metricByName(data,name),mode)});
+  // Keep the Instagram summary card aligned with the comparison metric.
+  document.getElementById('igViews').textContent=statsFmt(statsInstagramViews(data));
   renderDailyTable('igDailyRows',metrics,['views','reach','total_interactions']);
   if(data.connected===true||data.ok===true){status.textContent=data.ok===true?(successful===data.requested_metrics?'Connected · complete':'Connected · partial metrics'):'Account connected · metrics unavailable';message.textContent=(data.instagram?.username?'Instagram account @'+data.instagram.username+'. ':'')+(data.ok===true?'Retrieved '+successful+' of '+data.requested_metrics+' requested metrics.':'The Instagram account identity was verified, but no account-level Insights metrics were returned. Review the metric-specific errors below.');}
   else{status.textContent='Not connected';message.textContent=[data.error,data.message].filter(Boolean).join(' — ')||'Meta could not verify the Instagram account. Check the saved token and permissions.';}
@@ -1021,6 +1023,10 @@ function statsContentMetric(data,platform,metric){
  }).filter(v=>v!==null&&Number.isFinite(v));
  return values.length?values.reduce((a,b)=>a+b,0):null;
 }
+function statsInstagramViews(data){
+ const accountViews=statsMetric(data,'views','sum');
+ return accountViews??statsContentMetric(data,'Instagram','views')??null;
+}
 function statsYtSum(report,name){if(!report?.ok)return null;const ix=(report.columnHeaders||[]).findIndex(x=>x.name===name);if(ix<0)return null;const a=(report.rows||[]).map(r=>Number(r[ix])).filter(Number.isFinite);return a.length?a.reduce((x,y)=>x+y,0):0}
 function statsGaMetric(report,name){if(!report?.ok||!report.rows?.length)return null;const ix=(report.metricHeaders||[]).findIndex(x=>x.name===name);if(ix<0)return null;const vals=report.rows.map(r=>Number(r.metricValues?.[ix]?.value)).filter(Number.isFinite);return vals.length?vals.reduce((a,b)=>a+b,0):null}
 function statsGaValue(data,name,since,until){const sources=[data?.metrics,data?.data?.metrics,data?.result?.metrics];const cache=ga4AnalyticsCache;if(cache?.period?.since===since&&cache?.period?.until===until)sources.push(cache.metrics);for(const source of sources){const value=source?.[name];if(value!==undefined&&value!==null&&value!==''&&Number.isFinite(Number(value)))return Number(value)}return null}
@@ -1100,7 +1106,7 @@ async function loadStatisticsComparisons(){
   // Match Content Intelligence: aggregate selected-period post/video metrics,
   // rather than mixing account-level Meta totals with YouTube daily totals.
   const fbViews=statsMetric(fb,'page_media_view','sum'),fbEng=statsMetric(fb,'page_post_engagements','sum'),fbAudience=fb?.ok===true?statsMetric(fb,'page_follows','latest'):null;
-  const igContentViews=statsContentMetric(ig,'Instagram','views'),igContentEng=['likes','comments','shares'].map(k=>statsContentMetric(ig,'Instagram',k)),igEngValues=igContentEng.filter(v=>v!==undefined&&v!==null);
+  const igContentViews=statsInstagramViews(ig),igContentEng=['likes','comments','shares'].map(k=>statsContentMetric(ig,'Instagram',k)),igEngValues=igContentEng.filter(v=>v!==undefined&&v!==null);
   const igViews=igContentViews??null,igEng=igContentEng.some(v=>v!==undefined)?(igEngValues.length?igEngValues.reduce((a,b)=>a+b,0):null):null,igAudience=(ig?.instagram?.followers_count??statsMetric(ig,'follower_count','latest'));
   const ytDaily=yt?.reports?.daily,ytViews=statsYtSum(ytDaily,'views'),ytEngParts=['likes','comments','shares'].map(k=>statsYtSum(ytDaily,k)),ytEngKnown=ytEngParts.filter(v=>v!==undefined&&v!==null),ytEng=ytEngKnown.length?ytEngKnown.reduce((a,b)=>a+b,0):null,ytAudience=yt?.ok===true?Number(yt.channel?.statistics?.subscriberCount):null;
   // TikTok's comparison card is explicitly a sum of the recent videos returned by Display API.
@@ -1413,6 +1419,8 @@ async function loadInstagramAnalytics(){
   document.getElementById('igWebsiteClicks').textContent=metricNumber(metricByName(data,'website_clicks'),'total');
   document.getElementById('igProfileLinks').textContent=metricNumber(metricByName(data,'profile_links_taps'),'total');
   Object.entries(targets).forEach(([name,[id,mode]])=>{document.getElementById(id).textContent=metricNumber(metricByName(data,name),mode)});
+  // Keep the Instagram summary card aligned with the comparison metric.
+  document.getElementById('igViews').textContent=statsFmt(statsInstagramViews(data));
   renderDailyTable('igDailyRows',metrics,['views','reach','total_interactions']);
   if(data.connected===true||data.ok===true){status.textContent=data.ok===true?(successful===data.requested_metrics?'Connected · complete':'Connected · partial metrics'):'Account connected · metrics unavailable';message.textContent=(data.instagram?.username?'Instagram account @'+data.instagram.username+'. ':'')+(data.ok===true?'Retrieved '+successful+' of '+data.requested_metrics+' requested metrics.':'The Instagram account identity was verified, but no account-level Insights metrics were returned. Review the metric-specific errors below.');}
   else{status.textContent='Not connected';message.textContent=[data.error,data.message].filter(Boolean).join(' — ')||'Meta could not verify the Instagram account. Check the saved token and permissions.';}
@@ -1777,7 +1785,7 @@ async function loadStatisticsComparisons(){
   // rather than mixing account-level Meta totals with YouTube daily totals.
   const fbContentViews=statsContentMetric(fb,'Facebook','views'),fbContentEng=['likes','comments','shares'].map(k=>statsContentMetric(fb,'Facebook',k)),fbEngValues=fbContentEng.filter(v=>v!==undefined&&v!==null);
   const fbViews=fbContentViews??null,fbEng=fbContentEng.some(v=>v!==undefined)?(fbEngValues.length?fbEngValues.reduce((a,b)=>a+b,0):null):null,fbAudience=fb?.ok===true?statsMetric(fb,'page_follows','latest'):null;
-  const igContentViews=statsContentMetric(ig,'Instagram','views'),igContentEng=['likes','comments','shares'].map(k=>statsContentMetric(ig,'Instagram',k)),igEngValues=igContentEng.filter(v=>v!==undefined&&v!==null);
+  const igContentViews=statsInstagramViews(ig),igContentEng=['likes','comments','shares'].map(k=>statsContentMetric(ig,'Instagram',k)),igEngValues=igContentEng.filter(v=>v!==undefined&&v!==null);
   const igViews=igContentViews??null,igEng=igContentEng.some(v=>v!==undefined)?(igEngValues.length?igEngValues.reduce((a,b)=>a+b,0):null):null,igAudience=(ig?.instagram?.followers_count??statsMetric(ig,'follower_count','latest'));
   const ytViews=statsContentMetric(yt,'YouTube','views')??null,ytEngParts=['likes','comments','shares'].map(k=>statsContentMetric(yt,'YouTube',k)),ytEngKnown=ytEngParts.filter(v=>v!==undefined&&v!==null),ytEng=ytEngKnown.length?ytEngKnown.reduce((a,b)=>a+b,0):null,ytAudience=yt?.ok===true?Number(yt.channel?.statistics?.subscriberCount):null;
   // TikTok's comparison card is explicitly a sum of the recent videos returned by Display API.
