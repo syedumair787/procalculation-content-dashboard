@@ -174,8 +174,39 @@ main{max-width:1250px;margin:auto;padding:35px 22px}.intro h1{font-size:32px;mar
 const SUPABASE_URL='https://ntvnnlrmwibbsloiygnn.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY='sb_publishable_WViM5atTlboYiYlxML1yJg_Z2AbjfQa';
 const SUPABASE_REDIRECT_URL='https://syedumair787.github.io/procalculation-content-dashboard/';
-const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+const sb=window.supabase?.createClient
+ ? window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY)
+ : null;
 let reviewPosts=[],currentProfile=null,busy=false,sharedVideoRepairStarted=false,recoveryMode=new URLSearchParams(location.search).has('resetPassword');
+
+// Bind sign-in immediately, before optional dashboard modules initialise. This keeps
+// authentication usable even if a later analytics module throws during startup.
+const loginFormElement=document.getElementById('loginForm');
+if(loginFormElement) loginFormElement.addEventListener('submit',async event=>{
+ event.preventDefault();
+ const button=loginFormElement.querySelector('button[type="submit"]');
+ const emailInput=document.getElementById('loginEmail');
+ const passwordInput=document.getElementById('loginPassword');
+ const message=document.getElementById('authMessage');
+ if(!button||!emailInput||!passwordInput||!message)return;
+ button.disabled=true;button.textContent='Signing in…';message.textContent='Checking your account…';
+ try{
+  if(!sb?.auth)throw new Error('The Supabase authentication library did not load. Please reload the page; if this continues, contact the dashboard administrator.');
+  const email=emailInput.value.trim().toLowerCase();
+  const password=passwordInput.value;
+  if(!email||!password)throw new Error('Enter both your email address and password.');
+  const {data,error}=await sb.auth.signInWithPassword({email,password});
+  if(error)throw error;
+  if(!data?.user)throw new Error('Authentication returned no user. Please try again.');
+  await checkAccess();
+  if(!currentProfile)throw new Error(message.textContent||'Your account could not be verified for dashboard access.');
+ }catch(err){
+  message.textContent='Sign-in failed: '+(err?.message||String(err));
+  console.error('Dashboard sign-in error:',err);
+ }finally{
+  button.disabled=false;button.textContent='Sign in';
+ }
+});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const workspaceDescriptions={'Facebook Analytics':'Facebook Page insights through the official Meta API.','Instagram Analytics':'Instagram reach and media insights where authorized by Meta.','YouTube Analytics':'Channel and video performance from YouTube Analytics API.','TikTok Analytics':'TikTok account and video insights subject to approved API access.','Statistics & Comparisons':'Cross-platform comparisons using aligned reporting periods.','Publishing Schedule':'A consolidated view of approved and scheduled publishing records.','Content Library':'Searchable inventory of staged and approved creative assets.','Content Intelligence':'Evidence-backed content performance patterns.','Audience Insights':'Audience data only where platform APIs expose it.','Engagement Monitor':'Verified likes, comments, shares, saves and other available measures.','Account Health':'Connection status, permissions, token freshness and ingestion health.','Smart Alerts':'Operational and performance alerts based on configured thresholds.','Experiments':'Track content experiments, hypotheses and measured outcomes.','Goals & KPI Tracking':'Targets compared with verified platform and website measurements.','AI Reports':'Reports generated from connected data with source and date coverage.','AI Recommendations':'Recommendations grounded in observed performance.','Export Centre':'Export verified reports after analytics ingestion is available.','Website Analytics':'Website sessions and conversions from the verified GA4 property.','Automation & Activity Logs':'Automation run history, failures and administrative activity.','Settings':'Workspace preferences, account connections and access settings.'};
 function runDataValidation(){
@@ -752,24 +783,7 @@ async function repairSharedVideos(){if(!currentProfile||currentProfile.role!=='s
 async function createTestPost(){if(!currentProfile||currentProfile.role!=='super_admin')return;if(!confirm('Create one clearly labelled SYSTEM TEST post and sample PNG in Google Drive review staging and add its row to the Posts sheet?'))return;reviewMessage.textContent='Creating test post and media in Google Drive…';try{const {data,error}=await sb.functions.invoke('content-review',{body:{action:'create_test'}});if(error)throw error;if(!data?.ok)throw new Error(data?.error||'Test post creation failed');reviewMessage.textContent=data.message||'Test post created.';await loadReviewPosts()}catch(err){reviewMessage.textContent='Test creation failed: '+(err.message||String(err))}}
 async function reviewAction(postId,action){if(!currentProfile||!['member','super_admin'].includes(currentProfile.role))return;const approve=action==='approve';let rejectionReason='';if(!approve){rejectionReason=window.prompt('Please explain why this post/video is rejected. This reason will be saved for the replacement revision:','');if(rejectionReason===null)return;rejectionReason=rejectionReason.trim();if(rejectionReason.length<5){reviewMessage.textContent='Please provide a rejection reason of at least 5 characters.';return}if(rejectionReason.length>1000){reviewMessage.textContent='Rejection reason must be 1,000 characters or fewer.';return}}const prompt=approve?'Approve this complete post package and move its associated media into the platform publishing queue?':'Reject this post package, save the reason and move only its staged media to Google Drive trash? A replacement can then be prepared using the saved feedback.';if(!confirm(prompt))return;reviewMessage.textContent=approve?'Approving post and moving media…':'Saving rejection reason and rejecting staged media…';try{const {data,error}=await sb.functions.invoke('content-review',{body:{action,post_id:postId,rejection_reason:rejectionReason}});if(error)throw error;if(!data?.ok)throw new Error(data?.error||data?.message||'The review action did not complete.');reviewMessage.textContent=data.message||('Post '+data.status.toLowerCase()+'.');await loadReviewPosts()}catch(err){reviewMessage.textContent='Action failed: '+(err.message||String(err))}}
 
-document.getElementById('loginForm').addEventListener('submit',async e=>{
- e.preventDefault();
- const button=loginForm.querySelector('button[type="submit"]');
- button.disabled=true;button.textContent='Signing in…';authMessage.textContent='Checking your account…';
- try{
-  const email=loginEmail.value.trim().toLowerCase();
-  const password=loginPassword.value;
-  const {data,error}=await sb.auth.signInWithPassword({email,password});
-  if(error)throw error;
-  if(!data?.user)throw new Error('Authentication returned no user. Please try again.');
-  await checkAccess();
-  if(!currentProfile)throw new Error(authMessage.textContent||'Your account could not be verified for dashboard access.');
- }catch(err){
-  authMessage.textContent='Sign-in failed: '+(err.message||String(err));
- }finally{
-  button.disabled=false;button.textContent='Sign in';
- }
-});
+// Sign-in is bound during initialisation above, before optional modules load.
 document.getElementById('resetPasswordForm').addEventListener('submit',async e=>{
  e.preventDefault();
  const button=resetPasswordForm.querySelector('button[type="submit"]');
