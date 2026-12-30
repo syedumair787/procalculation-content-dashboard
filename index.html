@@ -1108,7 +1108,7 @@ async function loadStatisticsComparisons(){
   const fbViews=statsMetric(fb,'page_media_view','sum'),fbEng=statsMetric(fb,'page_post_engagements','sum'),fbAudience=fb?.ok===true?statsMetric(fb,'page_follows','latest'):null;
   const igContentViews=statsInstagramViews(ig),igContentEng=['likes','comments','shares'].map(k=>statsContentMetric(ig,'Instagram',k)),igEngValues=igContentEng.filter(v=>v!==undefined&&v!==null);
   const igViews=igContentViews??null,igEng=igContentEng.some(v=>v!==undefined)?(igEngValues.length?igEngValues.reduce((a,b)=>a+b,0):null):null,igAudience=(ig?.instagram?.followers_count??statsMetric(ig,'follower_count','latest'));
-  const ytDaily=yt?.reports?.daily,ytViews=statsYtSum(ytDaily,'views'),ytEngParts=['likes','comments','shares'].map(k=>statsYtSum(ytDaily,k)),ytEngKnown=ytEngParts.filter(v=>v!==undefined&&v!==null),ytEng=ytEngKnown.length?ytEngKnown.reduce((a,b)=>a+b,0):null,ytAudience=yt?.ok===true?Number(yt.channel?.statistics?.subscriberCount):null;
+  const ytDaily=yt?.reports?.daily,ytVideoReport=yt?.reports?.videos,ytViews=statsYtSum(ytVideoReport,'views')??statsYtSum(ytDaily,'views'),ytEngParts=['likes','comments','shares'].map(k=>statsYtSum(ytVideoReport,k)??statsYtSum(ytDaily,k)),ytEngKnown=ytEngParts.filter(v=>v!==undefined&&v!==null),ytEng=ytEngKnown.length?ytEngKnown.reduce((a,b)=>a+b,0):null,ytAudience=yt?.ok===true?Number(yt.channel?.statistics?.subscriberCount):null;
   // TikTok's comparison card is explicitly a sum of the recent videos returned by Display API.
   // An empty, complete video-list response therefore represents zero for that returned-video set,
   // even when the optional profile video_count field is omitted by TikTok's granted scopes.
