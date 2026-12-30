@@ -548,11 +548,11 @@ function setDefaultAnalyticsDates(){
  ['fb','ig'].forEach(prefix=>{const a=document.getElementById(prefix+'Since'),b=document.getElementById(prefix+'Until');if(a&&!a.value)a.value=fmt(start);if(b&&!b.value)b.value=fmt(end)});
 }
 setDefaultAnalyticsDates();
-function selectedAnalyticsRange(prefix){
+function selectedAnalyticsRange(prefix,maxDays=90){
  const since=document.getElementById(prefix+'Since').value,until=document.getElementById(prefix+'Until').value;
  if(!since||!until||since>until)throw new Error('Please select a valid start and end date.');
  const days=(Date.parse(until+'T00:00:00Z')-Date.parse(since+'T00:00:00Z'))/86400000+1;
- if(days>90)throw new Error('Please select a period of 90 days or less.');
+ if(days>maxDays)throw new Error('Please select a period of '+maxDays+' days or less.');
  return {since,until};
 }
 function metricByName(data,name){return (data.metrics||[]).find(x=>x.metric===name)||null}
@@ -657,7 +657,7 @@ async function loadInstagramAnalytics(){
  const button=document.getElementById('instagramRefreshButton'),status=document.getElementById('instagramStatus'),message=document.getElementById('instagramMessage'),metadata=document.getElementById('instagramMetadata');
  button.disabled=true;button.textContent='Loading Instagram insights…';status.textContent='Loading';
  try{
-  const range=selectedAnalyticsRange('ig');
+  const range=selectedAnalyticsRange('ig', 366);
   const {data,error}=await sb.functions.invoke('instagram-connection-check',{body:range});
   if(error)throw new Error(error.message||'The Instagram Insights request failed.');
   if(!data)throw new Error('Meta returned an empty response.');
@@ -676,7 +676,7 @@ async function loadInstagramAnalytics(){
   const failed=metrics.filter(x=>!x.ok).map(x=>x.metric+': '+x.error);
   if(failed.length)message.textContent+=' Unavailable: '+failed.join(' | ');
   metadata.textContent='Account '+(data.instagram?.id||'')+' · '+(data.instagram?.media_count??'—')+' media · '+data.period?.since+' to '+data.period?.until+' ('+(data.period?.days||'')+' days) · Retrieved '+(data.fetched_at?new Date(data.fetched_at).toLocaleString():'just now')+' · Read-only';
- }catch(err){const reason=err.message||String(err);instagramInsightsCache={ok:false,error:reason,metrics:[],fetched_at:new Date().toISOString()};setSocialPlatformState('instagram','Not connected');status.textContent='Refresh failed';message.textContent=reason;metadata.textContent='No Instagram content or settings were changed.';}
+ }catch(err){const reason=err.message||String(err);const wasConnected=instagramInsightsCache?.connected===true||instagramInsightsCache?.ok===true;instagramInsightsCache={...(instagramInsightsCache||{}),ok:false,error:reason,metrics:instagramInsightsCache?.metrics||[],fetched_at:new Date().toISOString()};setSocialPlatformState('instagram',wasConnected?'Partially connected':'Not checked');status.textContent='Refresh failed';message.textContent=reason;metadata.textContent='The refresh request failed; this alone does not mean Instagram authorization was revoked. No Instagram content or settings were changed.';}
  finally{button.disabled=false;button.textContent='Refresh Instagram insights';}
 }
 function toggleTheme(){const light=document.documentElement.dataset.theme!=='light';document.documentElement.dataset.theme=light?'light':'dark';document.getElementById('themeToggle').textContent=light?'Dark mode':'Light mode';try{localStorage.setItem('procalculation-theme',light?'light':'dark')}catch(e){}}
@@ -1379,7 +1379,7 @@ async function loadInstagramAnalytics(){
  const button=document.getElementById('instagramRefreshButton'),status=document.getElementById('instagramStatus'),message=document.getElementById('instagramMessage'),metadata=document.getElementById('instagramMetadata');
  button.disabled=true;button.textContent='Loading Instagram insights…';status.textContent='Loading';
  try{
-  const range=selectedAnalyticsRange('ig');
+  const range=selectedAnalyticsRange('ig', 366);
   const {data,error}=await sb.functions.invoke('instagram-connection-check',{body:range});
   if(error)throw new Error(error.message||'The Instagram Insights request failed.');
   if(!data)throw new Error('Meta returned an empty response.');
@@ -1397,7 +1397,7 @@ async function loadInstagramAnalytics(){
   const failed=metrics.filter(x=>!x.ok).map(x=>x.metric+': '+x.error);
   if(failed.length)message.textContent+=' Unavailable: '+failed.join(' | ');
   metadata.textContent='Account '+(data.instagram?.id||'')+' · '+(data.instagram?.media_count??'—')+' media · '+data.period?.since+' to '+data.period?.until+' ('+(data.period?.days||'')+' days) · Retrieved '+(data.fetched_at?new Date(data.fetched_at).toLocaleString():'just now')+' · Read-only';
- }catch(err){const reason=err.message||String(err);instagramInsightsCache={ok:false,error:reason,metrics:[],fetched_at:new Date().toISOString()};setSocialPlatformState('instagram','Not connected');status.textContent='Refresh failed';message.textContent=reason;metadata.textContent='No Instagram content or settings were changed.';}
+ }catch(err){const reason=err.message||String(err);const wasConnected=instagramInsightsCache?.connected===true||instagramInsightsCache?.ok===true;instagramInsightsCache={...(instagramInsightsCache||{}),ok:false,error:reason,metrics:instagramInsightsCache?.metrics||[],fetched_at:new Date().toISOString()};setSocialPlatformState('instagram',wasConnected?'Partially connected':'Not checked');status.textContent='Refresh failed';message.textContent=reason;metadata.textContent='The refresh request failed; this alone does not mean Instagram authorization was revoked. No Instagram content or settings were changed.';}
  finally{button.disabled=false;button.textContent='Refresh Instagram insights';}
 }
 function toggleTheme(){const light=document.documentElement.dataset.theme!=='light';document.documentElement.dataset.theme=light?'light':'dark';document.getElementById('themeToggle').textContent=light?'Dark mode':'Light mode';try{localStorage.setItem('procalculation-theme',light?'light':'dark')}catch(e){}}
