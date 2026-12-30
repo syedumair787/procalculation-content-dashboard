@@ -623,7 +623,7 @@ async function loadFacebookAnalytics(){
   if(!data)throw new Error('Meta returned an empty response.');
   facebookInsightsCache=data;
   setSocialPlatformState('facebook',data.page?.id?(data.ok===true&&Number(data.successful_metrics||0)>=Number(data.requested_metrics||0)?'Connected':'Partially connected'):'Not connected');
-  const metrics=data.metrics||[],successful=metrics.filter(x=>x.ok===true).length;
+  const metrics=Array.isArray(data.metrics)?data.metrics:[],successful=metrics.filter(x=>x.ok===true).length;
   const views=totalMetric(metrics,'page_media_view'),follows=totalMetric(metrics,'page_daily_follows_unique'),unfollows=totalMetric(metrics,'page_daily_unfollows_unique'),interactions=totalMetric(metrics,'page_post_engagements'),visits=totalMetric(metrics,'page_views_total'),videoViews=totalMetric(metrics,'page_video_views'),watchTime=totalMetric(metrics,'page_video_view_time');
   showMetric('fbMediaViews',views);showMetric('fbFollows',follows);showMetric('fbUnfollows',unfollows);showMetric('fbNetFollows',follows===null||unfollows===null?null:follows-unfollows);
   showMetric('fbUniqueViewers',latestMetric(metrics,'page_total_media_view_unique'));showMetric('fbEngagements',interactions);showMetric('fbVisits',visits);showMetric('fbVideoViews',videoViews);
@@ -663,7 +663,7 @@ async function loadInstagramAnalytics(){
   if(!data)throw new Error('Meta returned an empty response.');
   instagramInsightsCache=data;
   setSocialPlatformState('instagram',data.connected===true?(data.ok===true&&Number(data.successful_metrics||0)>=Number(data.requested_metrics||0)?'Connected':'Partially connected'):'Not connected');
-  const metrics=data.metrics||[],successful=metrics.filter(x=>x.ok===true).length;
+  const metrics=Array.isArray(data.metrics)?data.metrics:[],successful=metrics.filter(x=>x.ok===true).length;
   const targets={views:['igViews','total'],reach:['igReach','latest'],accounts_engaged:['igEngaged','latest'],total_interactions:['igInteractions','total'],profile_views:['igProfileViews','total'],likes:['igLikes','total'],comments:['igComments','total'],shares:['igShares','total'],saves:['igSaves','total']};
   document.getElementById('igMediaCount').textContent=Number(data.instagram?.media_count??0).toLocaleString();
   document.getElementById('igFollowers').textContent=metricNumber({ok:true,total:data.instagram?.followers_count,latest:data.instagram?.followers_count},'latest');
@@ -1008,7 +1008,7 @@ function generateRecommendations(){const out=document.getElementById('recommenda
 function csvCell(v){const s=String(v??'');return '"'+s.replace(/"/g,'""')+'"'}
 function downloadCSV(filename,rows){if(!rows.length){document.getElementById('exportStatus').textContent='No rows are available for this export. Refresh the relevant data first.';return}const csv='\\uFEFF'+rows.map(r=>r.map(csvCell).join(',')).join('\\r\\n'),blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url);document.getElementById('exportStatus').textContent='Created '+filename+' from retrieved report data.'}
 function exportGA4CSV(){const rows=[['Report','Dimension','Metric','Value']];for(const key of ['daily','channels','pages','countries','devices','events']){const r=ga4Report(key);if(!r?.ok)continue;const dims=ga4Headers(r,'dimensions'),mets=ga4Headers(r,'metrics');ga4Rows(r).forEach(x=>dims.forEach((d,i)=>mets.forEach((m,j)=>rows.push([key,d.name+': '+x.d[i],m.name,x.m[j]]))))}downloadCSV('procalculation-ga4-report.csv',rows)}
-function exportSocialCSV(){const rows=[['Platform','Metric','Value','Period','Retrieved']];[['Facebook',facebookInsightsCache],['Instagram',instagramInsightsCache],['YouTube',youtubeAnalyticsCache]].forEach(([name,data])=>{if(!data)return;(data.metrics||[]).forEach(m=>{const vals=(m.values||[]).map(v=>v.value);rows.push([name,m.metric,vals.length?vals.join(' | '):(m.total??m.latest??'Not returned'),(data.period?.since||'')+' to '+(data.period?.until||''),data.fetched_at||''])});Object.entries(data.reports||{}).forEach(([key,r])=>{if(r?.ok)rows.push([name,'Report '+key,(r.rows||[]).length+' rows',(data.period?.since||'')+' to '+(data.period?.until||''),data.fetched_at||''])})});downloadCSV('procalculation-social-analytics.csv',rows)}
+function exportSocialCSV(){const rows=[['Platform','Metric','Value','Period','Retrieved']];[['Facebook',facebookInsightsCache],['Instagram',instagramInsightsCache],['YouTube',youtubeAnalyticsCache]].forEach(([name,data])=>{if(!data)return;(Array.isArray(data.metrics)?data.metrics:[]).forEach(m=>{const vals=(m.values||[]).map(v=>v.value);rows.push([name,m.metric,vals.length?vals.join(' | '):(m.total??m.latest??'Not returned'),(data.period?.since||'')+' to '+(data.period?.until||''),data.fetched_at||''])});Object.entries(data.reports||{}).forEach(([key,r])=>{if(r?.ok)rows.push([name,'Report '+key,(r.rows||[]).length+' rows',(data.period?.since||'')+' to '+(data.period?.until||''),data.fetched_at||''])})});downloadCSV('procalculation-social-analytics.csv',rows)}
 function exportSummaryCSV(){const m=ga4AnalyticsCache?.metrics||{},rows=[['Source','Metric','Value','Retrieved'],...['activeUsers','sessions','eventCount','screenPageViews'].map(k=>['Google Analytics 4',k,m[k]??'Not returned',ga4AnalyticsCache?.fetched_at||''])];[['Facebook',facebookInsightsCache],['Instagram',instagramInsightsCache],['YouTube',youtubeAnalyticsCache]].forEach(([n,d])=>{if(d)rows.push([n,'Connection',d.ok===false?'Error':'Report retrieved',d.fetched_at||''])});downloadCSV('procalculation-analytics-summary.csv',rows)}
 function printCurrentReport(){window.print()}
 
@@ -1022,6 +1022,7 @@ function renderStatsViews(values){const el=document.getElementById('statsViewsCh
 async function statsFetchMetaChunks(functionName,since,until){
  const DAY=86400000,MAX_DAYS=90;
  const start=Date.parse(since+'T00:00:00Z'),finish=Date.parse(until+'T00:00:00Z');
+ if(!Number.isFinite(start)||!Number.isFinite(finish)||start>finish)throw new Error('Choose a valid reporting date range.');
  const chunks=[];
  for(let cursor=start;cursor<=finish;){
   const chunkEnd=Math.min(finish,cursor+(MAX_DAYS-1)*DAY);
@@ -1040,9 +1041,9 @@ async function statsFetchMetaChunks(functionName,since,until){
   if(!identityOK&&!data.ok)throw new Error(functionName+' could not verify the connected account for '+range.since+' to '+range.until+': '+(data.error||data.message||'account verification failed'));
   reports.push(data);
  }
- const metricNames=[...new Set(reports.flatMap(report=>(report.metrics||[]).map(metric=>metric.metric)))];
+ const metricNames=[...new Set(reports.flatMap(report=>(Array.isArray(report?.metrics)?report.metrics:[]).map(metric=>metric?.metric).filter(Boolean)))];
  const metrics=metricNames.map(name=>{
-  const parts=reports.map(report=>(report.metrics||[]).find(metric=>metric.metric===name));
+  const parts=reports.map(report=>(Array.isArray(report?.metrics)?report.metrics:[]).find(metric=>metric?.metric===name));
   const allOK=parts.every(part=>part&&part.ok===true);
   if(!allOK){
    const errors=parts.filter(part=>!part||part.ok!==true).map(part=>part?.error||'Metric not returned for one or more date segments.').filter(Boolean);
@@ -1055,7 +1056,7 @@ async function statsFetchMetaChunks(functionName,since,until){
   const latest=latestPart?Number(latestPart.latest??latestPart.total_value?.value??latestPart.value??latestPart.total):null;
   return {...parts[parts.length-1],ok:true,values,total,latest};
  });
- const last=reports[reports.length-1];
+ const last=reports[reports.length-1]||{};
  const successfulMetrics=metrics.filter(metric=>metric.ok).length;
  return {...last,ok:successfulMetrics>0,connected:true,metrics,requested_range:{since,until},range_chunks:chunks.length,successful_metrics:successfulMetrics,requested_metrics:metricNames.length,
   message:successfulMetrics?'Account verified; supported metrics combined across all requested date segments.':'Account verified, but Meta returned no usable metrics for this reporting period. Check individual metric errors.'};
@@ -1347,7 +1348,7 @@ async function loadFacebookAnalytics(){
   if(!data)throw new Error('Meta returned an empty response.');
   facebookInsightsCache=data;
   setSocialPlatformState('facebook',data.ok===true?'Connected':'Not connected');
-  const metrics=data.metrics||[],successful=metrics.filter(x=>x.ok===true).length;
+  const metrics=Array.isArray(data.metrics)?data.metrics:[],successful=metrics.filter(x=>x.ok===true).length;
   const views=totalMetric(metrics,'page_media_view'),follows=totalMetric(metrics,'page_daily_follows_unique'),unfollows=totalMetric(metrics,'page_daily_unfollows_unique'),interactions=totalMetric(metrics,'page_post_engagements'),visits=totalMetric(metrics,'page_views_total'),videoViews=totalMetric(metrics,'page_video_views'),watchTime=totalMetric(metrics,'page_video_view_time');
   showMetric('fbMediaViews',views);showMetric('fbFollows',follows);showMetric('fbUnfollows',unfollows);showMetric('fbNetFollows',follows===null||unfollows===null?null:follows-unfollows);
   showMetric('fbUniqueViewers',latestMetric(metrics,'page_total_media_view_unique'));showMetric('fbEngagements',interactions);showMetric('fbVisits',visits);showMetric('fbVideoViews',videoViews);
@@ -1385,7 +1386,7 @@ async function loadInstagramAnalytics(){
   if(!data)throw new Error('Meta returned an empty response.');
   instagramInsightsCache=data;
   setSocialPlatformState('instagram',(data.connected===true||data.ok===true)?'Connected':'Not connected');
-  const metrics=data.metrics||[],successful=metrics.filter(x=>x.ok===true).length;
+  const metrics=Array.isArray(data.metrics)?data.metrics:[],successful=metrics.filter(x=>x.ok===true).length;
   const targets={views:['igViews','total'],reach:['igReach','latest'],accounts_engaged:['igEngaged','latest'],total_interactions:['igInteractions','total'],profile_views:['igProfileViews','total'],follower_count:['igFollowers','latest'],likes:['igLikes','total'],comments:['igComments','total'],shares:['igShares','total'],saves:['igSaves','total']};
   document.getElementById('igMediaCount').textContent=Number(data.instagram?.media_count??0).toLocaleString();
   document.getElementById('igWebsiteClicks').textContent=metricNumber(metricByName(data,'website_clicks'),'total');
@@ -1698,14 +1699,39 @@ function generateRecommendations(){const out=document.getElementById('recommenda
 function csvCell(v){const s=String(v??'');return '"'+s.replace(/"/g,'""')+'"'}
 function downloadCSV(filename,rows){if(!rows.length){document.getElementById('exportStatus').textContent='No rows are available for this export. Refresh the relevant data first.';return}const csv='\\uFEFF'+rows.map(r=>r.map(csvCell).join(',')).join('\\r\\n'),blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url);document.getElementById('exportStatus').textContent='Created '+filename+' from retrieved report data.'}
 function exportGA4CSV(){const rows=[['Report','Dimension','Metric','Value']];for(const key of ['daily','channels','pages','countries','devices','events']){const r=ga4Report(key);if(!r?.ok)continue;const dims=ga4Headers(r,'dimensions'),mets=ga4Headers(r,'metrics');ga4Rows(r).forEach(x=>dims.forEach((d,i)=>mets.forEach((m,j)=>rows.push([key,d.name+': '+x.d[i],m.name,x.m[j]]))))}downloadCSV('procalculation-ga4-report.csv',rows)}
-function exportSocialCSV(){const rows=[['Platform','Metric','Value','Period','Retrieved']];[['Facebook',facebookInsightsCache],['Instagram',instagramInsightsCache],['YouTube',youtubeAnalyticsCache]].forEach(([name,data])=>{if(!data)return;(data.metrics||[]).forEach(m=>{const vals=(m.values||[]).map(v=>v.value);rows.push([name,m.metric,vals.length?vals.join(' | '):(m.total??m.latest??'Not returned'),(data.period?.since||'')+' to '+(data.period?.until||''),data.fetched_at||''])});Object.entries(data.reports||{}).forEach(([key,r])=>{if(r?.ok)rows.push([name,'Report '+key,(r.rows||[]).length+' rows',(data.period?.since||'')+' to '+(data.period?.until||''),data.fetched_at||''])})});downloadCSV('procalculation-social-analytics.csv',rows)}
+function exportSocialCSV(){const rows=[['Platform','Metric','Value','Period','Retrieved']];[['Facebook',facebookInsightsCache],['Instagram',instagramInsightsCache],['YouTube',youtubeAnalyticsCache]].forEach(([name,data])=>{if(!data)return;(Array.isArray(data.metrics)?data.metrics:[]).forEach(m=>{const vals=(m.values||[]).map(v=>v.value);rows.push([name,m.metric,vals.length?vals.join(' | '):(m.total??m.latest??'Not returned'),(data.period?.since||'')+' to '+(data.period?.until||''),data.fetched_at||''])});Object.entries(data.reports||{}).forEach(([key,r])=>{if(r?.ok)rows.push([name,'Report '+key,(r.rows||[]).length+' rows',(data.period?.since||'')+' to '+(data.period?.until||''),data.fetched_at||''])})});downloadCSV('procalculation-social-analytics.csv',rows)}
 function exportSummaryCSV(){const m=ga4AnalyticsCache?.metrics||{},rows=[['Source','Metric','Value','Retrieved'],...['activeUsers','sessions','eventCount','screenPageViews'].map(k=>['Google Analytics 4',k,m[k]??'Not returned',ga4AnalyticsCache?.fetched_at||''])];[['Facebook',facebookInsightsCache],['Instagram',instagramInsightsCache],['YouTube',youtubeAnalyticsCache]].forEach(([n,d])=>{if(d)rows.push([n,'Connection',d.ok===false?'Error':'Report retrieved',d.fetched_at||''])});downloadCSV('procalculation-analytics-summary.csv',rows)}
 function printCurrentReport(){window.print()}
 
 function statsFmt(v){return v===null||v===undefined||!Number.isFinite(Number(v))?'—':Number(v).toLocaleString()}
-function statsMetric(data,name,mode='sum'){const m=(data?.metrics||[]).find(x=>x.metric===name);if(!m||m.ok!==true)return null;const vals=(m.values||[]).map(x=>Number(x.value)).filter(Number.isFinite);if(!vals.length)return null;return mode==='latest'?vals[vals.length-1]:vals.reduce((a,b)=>a+b,0)}
-function statsYtSum(report,name){if(!report?.ok)return null;const ix=(report.columnHeaders||[]).findIndex(x=>x.name===name);if(ix<0)return null;const a=(report.rows||[]).map(r=>Number(r[ix])).filter(Number.isFinite);return a.length?a.reduce((x,y)=>x+y,0):0}
-function statsGaMetric(report,name){if(!report?.ok||!report.rows?.length)return null;const ix=(report.metricHeaders||[]).findIndex(x=>x.name===name);if(ix<0)return null;const vals=report.rows.map(r=>Number(r.metricValues?.[ix]?.value)).filter(Number.isFinite);return vals.length?vals.reduce((a,b)=>a+b,0):null}
+function statsMetric(data,name,mode='sum'){
+ const raw=data?.metrics;
+ const metrics=Array.isArray(raw)?raw:(raw&&typeof raw==='object'?Object.entries(raw).map(([metric,value])=>value&&typeof value==='object'?{metric,...value}:{metric,ok:true,total:value}):[]);
+ const m=metrics.find(x=>x?.metric===name||x?.name===name);
+ if(!m||m.ok===false)return null;
+ const vals=(Array.isArray(m.values)?m.values:[]).map(x=>Number(x?.value)).filter(Number.isFinite);
+ if(vals.length)return mode==='latest'?vals[vals.length-1]:vals.reduce((a,b)=>a+b,0);
+ const v=mode==='latest'?(m.latest??m.total_value?.value??m.value??m.total):(m.total??m.total_value?.value??m.value??m.latest);
+ return v===null||v===undefined||v===''||!Number.isFinite(Number(v))?null:Number(v);
+}
+function statsYtSum(report,name){
+ if(!report?.ok)return null;
+ const headers=Array.isArray(report.columnHeaders)?report.columnHeaders:[];
+ const rows=Array.isArray(report.rows)?report.rows:[];
+ const ix=headers.findIndex(x=>x?.name===name);
+ if(ix<0)return null;
+ const a=rows.map(r=>Array.isArray(r)?Number(r[ix]):NaN).filter(Number.isFinite);
+ return a.length?a.reduce((x,y)=>x+y,0):0;
+}
+function statsGaMetric(report,name){
+ if(!report?.ok)return null;
+ const headers=Array.isArray(report.metricHeaders)?report.metricHeaders:[];
+ const rows=Array.isArray(report.rows)?report.rows:[];
+ const ix=headers.findIndex(x=>x?.name===name);
+ if(ix<0)return null;
+ const vals=rows.map(r=>Number(r?.metricValues?.[ix]?.value)).filter(Number.isFinite);
+ return vals.length?vals.reduce((a,b)=>a+b,0):null;
+}
 function renderStatsViews(values){const el=document.getElementById('statsViewsChart'),items=values.filter(x=>x.value!==null);if(!items.length){el.innerHTML='<div class="fb-empty">No aligned views metrics were returned by the connected social platforms.</div>';return}const w=900,h=245,left=160,right=35,top=18,row=42,max=Math.max(1,...items.map(x=>x.value));el.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Social platform views comparison">'+items.map((x,i)=>{const y=top+i*row+6,bw=(w-left-right)*x.value/max;return '<text x="'+(left-12)+'" y="'+(y+17)+'" fill="#cbd7e8" font-size="13" text-anchor="end">'+esc(x.name)+'</text><rect x="'+left+'" y="'+y+'" width="'+Math.max(2,bw)+'" height="23" rx="5" fill="'+x.color+'" opacity=".9"><title>'+esc(x.name)+': '+statsFmt(x.value)+'</title></rect><text x="'+Math.min(w-right-4,left+bw+8)+'" y="'+(y+17)+'" fill="#eef3ff" font-size="12">'+statsFmt(x.value)+'</text>'}).join('')+'</svg>'}
 async function loadStatisticsComparisons(){
  if(!currentProfile||currentProfile.role!=='super_admin')return;
@@ -1730,16 +1756,16 @@ async function loadStatisticsComparisons(){
   const igViews=(ig?.ok===true||ig?.connected===true)?statsMetric(ig,'views'):null,igEng=ig?.ok===true?statsMetric(ig,'total_interactions'):null,igAudience=(ig?.instagram?.followers_count??statsMetric(ig,'follower_count','latest'));
   const ytViews=yt?.ok===true?statsYtSum(yt.reports?.daily,'views'):null,ytEng=yt?.ok===true?['likes','comments','shares'].map(k=>statsYtSum(yt.reports?.daily,k)).reduce((a,b)=>a+(b||0),0):null,ytAudience=yt?.ok===true?Number(yt.channel?.statistics?.subscriberCount):null;
   const ttViews=tt?.ok===true?tt.video_totals?.views:null,ttEng=tt?.ok===true?['likes','comments','shares'].map(k=>Number(tt.video_totals?.[k])).filter(Number.isFinite).reduce((a,b)=>a+b,0):null,ttAudience=tt?.ok===true?tt.profile?.follower_count:null;
-  [['statsFbViews',fbViews],['statsIgViews',igViews],['statsYtViews',ytViews],['statsTtViews',ttViews],['statsGaSessions',statsGaValue(ga,'sessions',since,until)],['statsGaViews',statsGaValue(ga,'screenPageViews',since,until)],['statsGaUsers',statsGaValue(ga,'activeUsers',since,until)],['statsGaConversions',statsGaValue(ga,'conversions',since,until)]].forEach(([id,v])=>document.getElementById(id).textContent=statsFmt(v));
+  [['statsFbViews',fbViews],['statsIgViews',igViews],['statsYtViews',ytViews],['statsTtViews',ttViews],['statsGaSessions',ga?.ok===true?statsGaValue(ga,'sessions',since,until):null],['statsGaViews',ga?.ok===true?statsGaValue(ga,'screenPageViews',since,until):null],['statsGaUsers',ga?.ok===true?statsGaValue(ga,'activeUsers',since,until):null],['statsGaConversions',ga?.ok===true?statsGaValue(ga,'conversions',since,until):null]].forEach(([id,v])=>document.getElementById(id).textContent=statsFmt(v));
   const rows=[['Views',fbViews,igViews,ytViews,ttViews],['Engagements',fbEng,igEng,ytEng,ttEng],['Current audience / followers',fbAudience,igAudience,ytAudience,ttAudience]];
   document.getElementById('statsComparisonRows').innerHTML=rows.map(r=>'<tr>'+r.map((v,i)=>'<td>'+(i===0?esc(v):statsFmt(v))+'</td>').join('')+'</tr>').join('');
   renderStatsViews([{name:'Facebook',value:fbViews,color:'#4d9aff'},{name:'Instagram',value:igViews,color:'#e879b4'},{name:'YouTube',value:ytViews,color:'#ff5555'}]);
   const connected=[fb?.connected===true||fb?.ok===true,ig?.connected===true||ig?.ok===true,yt?.connected===true||yt?.ok===true,tt?.ok===true,ga?.connected===true||ga?.ok===true].filter(Boolean).length;
   status.textContent=connected+'/5 sources responding';status.className='status-label '+(connected===5?'status-connected':connected?'status-warning':'status-error');
-  const sourceNotes=names.map(n=>{const x=result[n];const reachable=x?.connected===true||x?.ok===true;const metrics=x?.metrics||[];const usable=metrics.filter(m=>m.ok===true).length;return n+': '+(reachable?(metrics.length?(usable+'/'+metrics.length+' metrics'):'Connected'):'Unavailable'+(x?.error?(' ('+x.error+')'):''));}).join(' · ');
+  const sourceNotes=names.map(n=>{const x=result[n];const reachable=x?.connected===true||x?.ok===true;const metricList=Array.isArray(x?.metrics)?x.metrics:[];const reportList=x?.reports&&typeof x.reports==='object'?Object.values(x.reports).filter(v=>v&&typeof v==='object'&&Object.prototype.hasOwnProperty.call(v,'ok')):[];const feed=metricList.length?metricList:reportList;const usable=feed.filter(v=>v?.ok===true).length;const total=feed.length;return n+': '+(reachable?(total?(usable+'/'+total+(metricList.length?' metrics':' reports')):'Connected'):'Unavailable'+(x?.error?(' ('+x.error+')':''));}).join(' · ');
   message.textContent='Reporting period '+since+' to '+until+'. Facebook and Instagram queried in '+(result.Facebook?.range_chunks||0)+' and '+(result.Instagram?.range_chunks||0)+' API segment(s), respectively, then combined for the full selected period. '+sourceNotes;
-  const gaStatus=ga?.ok===true?'GA4 live report received.':'GA4 unavailable: '+(ga?.error||result.GA4?.error||'No data returned.');
-  document.getElementById('statsGaStatus').textContent=gaStatus;
+  const gaValuesPresent=['sessions','screenPageViews','activeUsers','conversions'].filter(k=>ga?.ok===true&&statsGaValue(ga,k,since,until)!==null).length;
+  document.getElementById('statsGaStatus').textContent=ga?.ok===true?'GA4 live report received · '+gaValuesPresent+'/4 metrics mapped.':'GA4 unavailable: '+(ga?.error||result.GA4?.error||'No data returned.');
   document.getElementById('statsMetadata').textContent='Retrieved '+new Date().toLocaleString()+' · Social sources: date-range where supported; TikTok uses current cumulative counters for returned public videos. Website traffic is kept separate from social views.';
  }catch(e){status.textContent='Refresh failed';status.className='status-label status-error';message.textContent=e.message||String(e);}
  finally{btn.disabled=false;btn.textContent='Refresh comparisons';}
