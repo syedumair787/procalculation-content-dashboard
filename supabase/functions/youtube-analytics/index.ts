@@ -141,23 +141,57 @@ Deno.serve(async (req: Request) => {
     const periodVideoIds = videoIdIndex >= 0
       ? [...new Set(videoRows.map((row: any[]) => String(row[videoIdIndex] || "")).filter(Boolean))]
       : [];
-    let videos: Record<string, unknown>[] = [];
+
+    // Build the content inventory from the channel's uploads playlist, not only
+    // from the Analytics "video" dimension. YouTube omits videos with no views
+    // from that report, even when those videos were published in the selected
+    // period. Keep metadata inventory separate from performance measurements.
+    const publishedPeriodVideoIds: string[] = [];
     let playlistError: string | null = null;
-    if (!videoReport?.ok) {
-      playlistError = "Video performance report unavailable for the selected period.";
-    } else if (periodVideoIds.length) {
-      // Use video IDs returned by the selected-period Analytics report, not the
-      // newest uploads playlist. This prevents post-period uploads and lifetime
-      // counters from being presented as selected-period performance.
+    if (!uploadsId) {
+      playlistError = "The channel uploads playlist is unavailable.";
+    } else {
+      let pageToken: string | undefined;
+      for (let page = 0; page < 20; page++) {
+        const playlistUrl = new URL("https://www.googleapis.com/youtube/v3/playlistItems");
+        const params: Record<string, string> = {
+          part: "snippet,contentDetails",
+          playlistId: uploadsId,
+          maxResults: "50",
+        };
+        if (pageToken) params.pageToken = pageToken;
+        playlistUrl.search = new URLSearchParams(params).toString();
+        const playlistResult = await google(playlistUrl.toString());
+        if (!playlistResult.ok) {
+          playlistError = playlistResult.data.error?.message || "YouTube uploads playlist could not be retrieved.";
+          break;
+        }
+        const items = playlistResult.data.items || [];
+        for (const item of items) {
+          const videoId = String(item.contentDetails?.videoId || item.snippet?.resourceId?.videoId || "");
+          const publishedAt = String(item.contentDetails?.videoPublishedAt || item.snippet?.publishedAt || "");
+          const publishedDate = publishedAt.slice(0, 10);
+          if (videoId && publishedDate >= start && publishedDate <= end) publishedPeriodVideoIds.push(videoId);
+        }
+        pageToken = playlistResult.data.nextPageToken || undefined;
+        if (!pageToken || items.length === 0) break;
+      }
+    }
+
+    // Include videos with selected-period activity plus all videos published
+    // during the selected period, including videos with zero recorded views.
+    const selectedVideoIds = [...new Set([...periodVideoIds, ...publishedPeriodVideoIds])];
+    let videos: Record<string, unknown>[] = [];
+    if (selectedVideoIds.length) {
       const batches: string[][] = [];
-      for (let i = 0; i < periodVideoIds.length; i += 50) batches.push(periodVideoIds.slice(i, i + 50));
+      for (let i = 0; i < selectedVideoIds.length; i += 50) batches.push(selectedVideoIds.slice(i, i + 50));
       const metadataResults = await Promise.all(batches.map(async (ids) => {
         const videoUrl = new URL("https://www.googleapis.com/youtube/v3/videos");
         videoUrl.search = new URLSearchParams({ part: "snippet,statistics,contentDetails", id: ids.join(",") }).toString();
         return await google(videoUrl.toString());
       }));
       const failed = metadataResults.find((result) => !result.ok);
-      if (failed) playlistError = failed.data.error?.message || "Video metadata unavailable.";
+      if (failed) playlistError = playlistError || failed.data.error?.message || "Video metadata unavailable.";
       videos = metadataResults.flatMap((result) => result.ok ? (result.data.items || []).map((v: any) => ({
         id: v.id, title: v.snippet?.title || "", description: v.snippet?.description || "",
         publishedAt: v.snippet?.publishedAt || null, thumbnail: v.snippet?.thumbnails?.medium?.url || v.snippet?.thumbnails?.default?.url || null,
@@ -166,6 +200,7 @@ Deno.serve(async (req: Request) => {
         publicStatistics: { viewCount: v.statistics?.viewCount ?? null, likeCount: v.statistics?.likeCount ?? null, commentCount: v.statistics?.commentCount ?? null },
       })) : []);
     }
+
     const videoMetricMap: Record<string, Record<string, number | string>> = {};
     for (const row of videoRows) {
       const item: Record<string, number | string> = {};
@@ -181,7 +216,7 @@ Deno.serve(async (req: Request) => {
       channel: { id: channel.id, title: channel.snippet?.title || "ProCalculation", description: channel.snippet?.description || "", customUrl: channel.snippet?.customUrl || null, publishedAt: channel.snippet?.publishedAt || null, thumbnails: channel.snippet?.thumbnails || {}, country: channel.snippet?.country || null, statistics: channel.statistics || {}, uploadsPlaylistId: uploadsId || null },
       period: { since: start, until: end, days }, reports,
       audience: { demographics: reports.demographics, activity: { ok: false, unavailable: true, reason: "YouTube Analytics API does not provide follower online-hour/day activity for channel audiences." } },
-      content: { ok: !playlistError, videos, returned: videos.length, error: playlistError },
+      content: { ok: !playlistError, videos, returned: videos.length, error: playlistError, analytics_available: videoReport?.ok === true, analytics_error: videoReport?.ok === true ? null : (videoReport?.error || "Selected-period per-video analytics were not returned.") },
       availableReports: successes, requestedReports: coreReportKeys.length,
       notes: ["Analytics API values are reported exactly as returned by YouTube.", "Some metrics and dimensions may be unavailable for this channel, date range, or reporting combination; those report errors are preserved.", "Public Data API lifetime statistics are shown separately from selected-period YouTube Analytics."],
       read_only: true, fetched_at: new Date().toISOString(),
