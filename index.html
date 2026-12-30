@@ -552,11 +552,9 @@ function setDefaultAnalyticsDates(){
  ['fb','ig'].forEach(prefix=>{const a=document.getElementById(prefix+'Since'),b=document.getElementById(prefix+'Until');if(a&&!a.value)a.value=fmt(start);if(b&&!b.value)b.value=fmt(end)});
 }
 setDefaultAnalyticsDates();
-function selectedAnalyticsRange(prefix,maxDays=90){
+function selectedAnalyticsRange(prefix){
  const since=document.getElementById(prefix+'Since').value,until=document.getElementById(prefix+'Until').value;
  if(!since||!until||since>until)throw new Error('Please select a valid start and end date.');
- const days=(Date.parse(until+'T00:00:00Z')-Date.parse(since+'T00:00:00Z'))/86400000+1;
- if(days>maxDays)throw new Error('Please select a period of '+maxDays+' days or less.');
  return {since,until};
 }
 function metricByName(data,name){return (data.metrics||[]).find(x=>x.metric===name)||null}
@@ -1299,11 +1297,9 @@ function setDefaultAnalyticsDates(){
  ['fb','ig'].forEach(prefix=>{const a=document.getElementById(prefix+'Since'),b=document.getElementById(prefix+'Until');if(a&&!a.value)a.value=fmt(start);if(b&&!b.value)b.value=fmt(end)});
 }
 setDefaultAnalyticsDates();
-function selectedAnalyticsRange(prefix,maxDays=90){
+function selectedAnalyticsRange(prefix){
  const since=document.getElementById(prefix+'Since').value,until=document.getElementById(prefix+'Until').value;
  if(!since||!until||since>until)throw new Error('Please select a valid start and end date.');
- const days=(Date.parse(until+'T00:00:00Z')-Date.parse(since+'T00:00:00Z'))/86400000+1;
- if(days>maxDays)throw new Error('Please select a period of '+maxDays+' days or less.');
  return {since,until};
 }
 function metricByName(data,name){return (data.metrics||[]).find(x=>x.metric===name)||null}
