@@ -1144,20 +1144,20 @@ async function loadContentIntelligence(){
   const since=document.getElementById('ciSince').value,until=document.getElementById('ciUntil').value;
   if(!since||!until||since>until)throw new Error('Choose a valid reporting date range.');
   const days=(Date.parse(until+'T00:00:00Z')-Date.parse(since+'T00:00:00Z'))/86400000+1;
-  if(days>90)throw new Error('Choose 90 days or less for a consistent cross-platform content review.');
+  if(days>365)throw new Error('Choose 365 days or less for a consistent cross-platform content review.');
   const body={since,until};
   const calls=[
-   ['Facebook',sb.functions.invoke('facebook-page-insights-check',{body})],
-   ['Instagram',sb.functions.invoke('instagram-connection-check',{body})],
+   ['Facebook',statsFetchMetaChunks('facebook-page-insights-check',since,until)],
+   ['Instagram',statsFetchMetaChunks('instagram-connection-check',since,until)],
    ['YouTube',sb.functions.invoke('youtube-analytics',{body})],
    ['TikTok',sb.functions.invoke('tiktok-analytics',{body:{}})]
   ];
   const settled=await Promise.allSettled(calls.map(x=>x[1]));
-  const results={};settled.forEach((r,i)=>{const n=calls[i][0];results[n]=r.status==='fulfilled'&&!r.value.error&&r.value.data?r.value.data:{ok:false,error:r.status==='rejected'?String(r.reason?.message||r.reason):r.value?.error?.message||'No report returned'};});
+  const results={};settled.forEach((r,i)=>{const n=calls[i][0];if(r.status!=='fulfilled'){results[n]={ok:false,error:String(r.reason?.message||r.reason||'Request rejected')};return;}const value=r.value;if(value?.error){results[n]={ok:false,error:value.error.message||String(value.error)};return;}const wrapped=value&&typeof value==='object'&&Object.prototype.hasOwnProperty.call(value,'data')&&Object.prototype.hasOwnProperty.call(value,'error');const data=wrapped?value.data:value;results[n]=data&&typeof data==='object'?data:{ok:false,error:'No report returned'};});
   const rows=[];
   (results.Facebook?.content?.posts||[]).forEach(p=>rows.push({platform:'Facebook',title:(p.message||'Facebook post').slice(0,120),url:p.permalink_url,created:p.created_time,views:ciMetric(p.metrics,['post_media_view','post_total_media_view_unique']),likes:p.reactions??null,comments:p.comments??null,shares:p.shares??null}));
   (results.Instagram?.content?.media||[]).forEach(p=>rows.push({platform:'Instagram',title:(p.caption||p.media_product_type||p.media_type||'Instagram post').slice(0,120),url:p.permalink,created:p.timestamp,views:ciMetric(p.metrics,['views']),likes:p.like_count??ciMetric(p.metrics,['likes']),comments:p.comments_count??ciMetric(p.metrics,['comments']),shares:ciMetric(p.metrics,['shares'])}));
-  (results.YouTube?.content?.videos||[]).forEach(p=>{const a=p.analytics||{};rows.push({platform:'YouTube',title:(p.title||'YouTube video').slice(0,120),url:p.url,created:p.publishedAt,views:Number(a.views??p.publicStatistics?.viewCount)||null,likes:Number(a.likes??p.publicStatistics?.likeCount)||null,comments:Number(a.comments??p.publicStatistics?.commentCount)||null,shares:Number(a.shares)||null});});
+  (results.YouTube?.content?.videos||[]).forEach(p=>{const a=p.analytics||{};rows.push({platform:'YouTube',title:(p.title||'YouTube video').slice(0,120),url:p.url,created:p.publishedAt,views:statsContentNumber(a.views),likes:statsContentNumber(a.likes),comments:statsContentNumber(a.comments),shares:statsContentNumber(a.shares)});});
   (results.TikTok?.videos||[]).forEach(p=>rows.push({platform:'TikTok',title:(p.video_description||'TikTok video').slice(0,120),url:p.share_url,created:p.create_time?new Date(Number(p.create_time)*1000).toISOString():null,views:p.view_count===null?null:Number(p.view_count),likes:p.like_count===null?null:Number(p.like_count),comments:p.comment_count===null?null:Number(p.comment_count),shares:p.share_count===null?null:Number(p.share_count),cumulative:true}));
   const knownViews=rows.filter(x=>x.views!==null&&Number.isFinite(x.views)),totalViews=knownViews.reduce((n,x)=>n+x.views,0);
   const knownEng=rows.reduce((n,x)=>n+(Number(x.likes)||0)+(Number(x.comments)||0)+(Number(x.shares)||0),0);
